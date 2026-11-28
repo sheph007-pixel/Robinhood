@@ -2508,9 +2508,6 @@ function dcaGoal(){
   if(!proj){clearTimeout(dcaGoal.t); dcaGoal.t=setTimeout(dcaGoal,150); if(el.innerHTML)return;}
   const P=planDCA(), need=h.total>=S.goal?0:(P?P.need:dailyFor(PLAN_P)), sp=()=>'VTI '+usd(P.VTI)+' · VXUS '+usd(P.VXUS);
   const reached=h.total>=S.goal, ok=reached||(P?!P.raise:need!=null&&cur>=need), tgt=P?P.total:need==null?null:Math.ceil(need/10)*10, g=usd(S.goal).replace(/,000,000$/,'M').replace(/(\d),(\d)00,000$/,'$1.$2M');
-  // Chance of reaching the goal with today's buys: share of simulated paths at or above the goal at the goal age (same model as Home).
-  let pct=null; try{pct=goalChance();}catch(e){}
-  const pc=pct==null?'':'<span class="dgpct">'+(pct>=99?'99%+':pct+'%')+' Chance</span>';
   const per=sym=>{const l=(R.list||[]).filter(x=>x.symbol===sym&&!x.stopped&&x.freq==='daily'); return l.length?l.reduce((t,x)=>t+(+x.amount||0),0):Math.round((sym==='VTI'?R.a1:R.a2)/21);};
   const curSp='VTI '+usd(per('VTI'))+' · VXUS '+usd(per('VXUS')), curTot=per('VTI')+per('VXUS');
   const goalBtn='<button type="button" class="dged" id="dgEdit">'+g+' by '+S.goalAge+' ✎</button>';
@@ -2541,15 +2538,9 @@ function dcaGoal(){
     :'<div class="dgt c4"><span></span><span class="h">Daily</span><span class="h">Monthly</span><span class="h">Yearly</span>'+
     F2.map(f=>'<span class="f">'+f+'</span><span>'+usd(now[f])+'</span><span>'+usd(now[f]*MD)+'</span><span>'+usd(now[f]*YD)+'</span>').join('')+
     '<span class="f t">Total</span><span class="t">'+usd(nT)+'</span><span class="t">'+usd(nT*MD)+'</span><span class="t">'+usd(nT*YD)+'</span></div>';
-  // Need-vs-you meter: the total daily buy that reaches the goal in 90% of simulated markets, against what Robinhood buys now.
-  // Ahead stays ahead (the extra is a cushion; the app never suggests cutting). Behind shows the gap and the Change To amounts.
-  const need90=reached||!P?null:P.need, gap=need90==null?0:nT-need90, scale=need90?Math.max(nT,need90)*1.08:1;
-  const meter=need90==null?(reached||!P?'':'<div class="dgm"><div class="dgml">Out of reach. Try a later age.</div></div>'):
-    '<div class="dgm"><div class="dgml"><span>Need '+usd(need90)+'/day</span><span class="'+(gap>=0?'ok':'bad')+'">'+(gap>=0?'✓ '+usd(gap)+' ahead':usd(-gap)+' short')+'</span></div>'+
-    '<div class="dgbar"><i style="width:'+(nT/scale*100).toFixed(1)+'%" class="'+(gap>=0?'ok':'bad')+'"></i><em style="left:'+(need90/scale*100).toFixed(1)+'%"></em></div></div>';
   const title=reached?'✓ Goal Reached':mode==='chg'?'Change Daily Buys':mode==='wait'?'⏳ Updating':mode==='chk'?'Check Robinhood':'✓ On Track';
   el.parentNode.className='dplan '+(mode==='chg'||mode==='chk'?'low':mode==='wait'?'wait':'ok');
-  el.innerHTML='<div class="dgtop"><div class="dgbig">'+title+'</div>'+pc+'</div>'+tbl+meter+
+  el.innerHTML='<div class="dgtop"><div class="dgbig">'+title+'</div></div>'+tbl+
     (why?'<div class="dgsp">'+why+'</div>':'')+btns+'<div class="dgsub dgrow"><span>Goal: '+goalBtn+'</span>'+(mode==='wait'?'':'<span class="nb">Next buy '+nbS+'</span>')+'</div>'+
     '<div class="dgf" id="dgForm" hidden><label><span>Goal</span><input type="text" inputmode="decimal" id="dgAmt" value="'+usd(S.goal)+'"></label><label><span>By age</span><input type="text" inputmode="numeric" id="dgAge" value="'+S.goalAge+'"></label><button type="button" class="btn" id="dgSave">Save</button></div>';
   el.querySelectorAll('[data-al]').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{await fetch('/api/alerts/'+b.dataset.al+'/'+b.dataset.act,{method:'POST'});}catch(e){} await loadAlerts(true); dcaGoal(); dipAlert(); });
