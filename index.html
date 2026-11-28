@@ -1672,7 +1672,7 @@ function drawPast(){ if($('tab-port').hidden)return; const el=$('pastChart'), hd
   const lab=p=>p.now?'Today':new Date(p.d+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'});
   const head=p=>{const c=p.v-v0; hd.innerHTML='<b>'+usd(Math.round(p.v))+'</b><span>'+(c>0?'<span class="up">▲ '+big(c)+' (+'+(v0?c/v0*100:0).toFixed(1)+'%)</span> ':'')+(p.now?R[3]:lab(p))+'</span>';};
   const fb=matchMedia('(max-width:640px)').matches, pw=$('pastWrap'); if(fb){const r=pw.parentElement.getBoundingClientRect(); el.style.marginLeft=(-r.left)+'px'; el.style.width=innerWidth+'px';} else {el.style.marginLeft='';el.style.width='';}
-  const W=fb?innerWidth:Math.max(300,pw.clientWidth), H=Math.round(fb?Math.max(220,W*.62):Math.min(340,Math.max(220,W*.45))), P={l:fb?0:2,r:fb?0:2,t:14,b:14}, iw=W-P.l-P.r, ih=H-P.t-P.b;
+  const W=fb?innerWidth:Math.max(300,pw.clientWidth), H=Math.round(fb?Math.max(220,W*.62):Math.min(340,Math.max(220,W*.45))), P={l:fb?14:2,r:fb?30:2,t:14,b:14}, iw=W-P.l-P.r, ih=H-P.t-P.b;
   const vs=pts.map(p=>p.v), lo=Math.min(...vs), hi=Math.max(...vs), pad=(hi-lo)*.06||hi*.01, T=pts.map(p=>Date.parse(p.d)), X=i=>P.l+(T[i]-T[0])/((T[T.length-1]-T[0])||1)*iw, Y=v=>P.t+(1-(v-lo+pad)/((hi-lo)+2*pad))*ih;
   const path=pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1)).join('');
   el.setAttribute('viewBox','0 0 '+W+' '+H); el.setAttribute('width',W); el.setAttribute('height',H);
