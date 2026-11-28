@@ -1485,27 +1485,37 @@ function goalNeed(p,L=0){ // daily amount so that P(value >= goal) >= p (with an
   if(ok(0))res=0; else{let lo=0,hi=50; while(!ok(hi)&&hi<1e6)hi*=2; if(hi>=1e6)res=null; else{for(let k=0;k<14;k++){const mid=(lo+hi)/2; if(ok(mid))hi=mid; else lo=mid;} res=Math.ceil(hi);}}
   return GN[key]=res;
 }
-// Total daily buy (split by the US/Intl target) so that a share p of simulated markets reach the goal by the goal age
-// (p=.9: the goal is still hit in a Poor market, the bottom 10% of outcomes).
-const GD={}, PLAN_P=.9;
-function dailyFor(p){
-  const m=Math.max(1,monthsTo(S.goalAge)), need=goalNeedFor(m), r1k=v=>Math.round(v/1000)*1000, h=holdings();
-  const key=[p,S.goal,S.goalAge,r1k(h.vti),r1k(h.vxus),r1k(h.cash),S.apy,S.outlook,S.us].join('|'); if(key in GD)return GD[key];
-  const ok=d=>{const v=goalVals(d,m,0,true);return v[Math.floor((1-p)*(v.length-1))]>=need;};
-  let res; if(ok(0))res=0; else{let lo=0,hi=200; while(!ok(hi)&&hi<1e6)hi*=2; if(hi>=1e6)res=null; else{for(let k=0;k<14;k++){const mid=(lo+hi)/2; if(ok(mid))hi=mid; else lo=mid;} res=Math.ceil(hi/10)*10;}}
-  return GD[key]=res;
+// Chance (whole %) of reaching the goal by the goal age with a monthly buy per fund (a1 VTI, a2 VXUS). Same model, same
+// 4,000 random paths (seed 42, same draw order) and same goal amount as Home's % chance (simRun + goalChance), so with
+// today's buys it returns exactly Home's number and the DCA card can never disagree with Home.
+const GC={}, PLAN_P=.9;
+function chanceWith(a1,a2){
+  const h=holdings(), M=Math.max(12,monthsTo(Math.max(...AGES))), gm=Math.min(M,Math.max(1,monthsTo(S.goalAge))), nd=goalNeedFor(gm)*(realOn()?Math.pow(1+INFL,gm/12):1);
+  const key=[Math.round(a1),Math.round(a2),gm,M,Math.round(nd),Math.round(h.vti),Math.round(h.vxus),Math.round(h.cash),S.apy,S.outlook].join('|'); if(key in GC)return GC[key];
+  const o=OUT[S.outlook], N=4000, r=rng(42), mu1=Math.log(1+o.us-FEE.us)/12, mu2=Math.log(1+o.intl-FEE.intl)/12;
+  const s1=VOL.us/Math.sqrt(12), s2=VOL.intl/Math.sqrt(12), cm=Math.pow(1+S.apy/100,1/12)-1, k2=Math.sqrt(1-RHO*RHO);
+  let spare=null, hit=0; const gauss=()=>{if(spare!=null){const v=spare;spare=null;return v;} let u=0;while(u===0)u=r(); const m=Math.sqrt(-2*Math.log(u)), th=2*Math.PI*r(); spare=m*Math.sin(th); return m*Math.cos(th);};
+  for(let i=0;i<N;i++){ let a=h.vti,b=h.vxus,c=h.cash;
+    for(let t=1;t<=gm;t++){ const z1=gauss(), z2=RHO*z1+k2*gauss(); a*=Math.exp(mu1+s1*z1); b*=Math.exp(mu2+s2*z2); c*=1+cm; a+=a1; b+=a2; }
+    if(a+b+c>=nd)hit++;
+    for(let t=gm+1;t<=M;t++){ r(); r(); } } // skip the months after the goal age; each month uses one pair of draws
+  return GC[key]=Math.round(hit/N*100);
 }
-// The plan: one base daily buy per fund. Total = enough for a 90% chance, never less than your normal buys (ahead of plan,
-// it never tells you to cut). When raising, the split follows your target, tilted toward the fund under target so new money
-// rebalances over ~a year (no selling); otherwise your split stays as is. Normal = the server's learned non-boosted daily buy, so a dip boost in Robinhood isn't mistaken for normal.
+// The plan. On Track = Home's % chance is 90% or more with what Robinhood buys now (it never suggests cutting).
+// Below 90%: the smallest total daily buy (in $10 steps) that brings the same simulation to 90%, split by your US/Intl
+// target and tilted toward the fund under target so new money rebalances over ~a year (no selling).
 function planDCA(){
   const h=holdings(); if(!(h.total>0)||!(monthsTo(S.goalAge)>0))return null;
-  const need=h.total>=S.goal?0:dailyFor(PLAN_P); if(need==null)return null;
-  const F=ALS&&ALS.flex&&ALS.flex.flex, fb=F&&F.base||{}, R=REC(), per=sym=>(R.list||[]).filter(x=>x.symbol===sym&&!x.stopped&&x.freq==='daily').reduce((t,x)=>t+(+x.amount||0),0);
-  const norm=(fb.VTI||fb.VXUS)?{VTI:+fb.VTI||0,VXUS:+fb.VXUS||0}:{VTI:per('VTI'),VXUS:per('VXUS')}, nt=norm.VTI+norm.VXUS;
-  const curT=per('VTI')+per('VXUS'), raise=need>Math.max(nt,curT)*1.02, B=raise?Math.ceil(need/10)*10:nt, u=S.us/100, st=h.vti+h.vxus, off=st>0?Math.abs(h.vti/st-u)*100:0;
-  let VTI=norm.VTI; if(raise){const D=252; VTI=Math.round(Math.min(B,Math.max(0,(u*(st+B*D)-h.vti)/D))/10)*10;}
-  return {VTI,VXUS:B-VTI,total:B,need,raise,norm,nt};
+  const R=REC(), per=sym=>(R.list||[]).filter(x=>x.symbol===sym&&!x.stopped&&x.freq==='daily').reduce((t,x)=>t+(+x.amount||0),0);
+  const now={VTI:per('VTI'),VXUS:per('VXUS')}, curT=now.VTI+now.VXUS, keep={VTI:now.VTI,VXUS:now.VXUS,total:curT,raise:false};
+  if(h.total>=S.goal)return Object.assign(keep,{need:0,chance:100});
+  const pc=chanceWith(R.a1,R.a2), P=Math.round(PLAN_P*100); if(pc>=P)return Object.assign(keep,{need:null,chance:pc});
+  const u=S.us/100, st=h.vti+h.vxus, D=252, split=B=>{const v=Math.round(Math.min(B,Math.max(0,(u*(st+B*D)-h.vti)/D))/10)*10; return {VTI:v,VXUS:B-v};};
+  const ok=B=>{const x=split(B); return chanceWith(x.VTI*21,x.VXUS*21)>=P;};
+  let lo=Math.ceil(curT/10)*10, hi=Math.max(lo+10,Math.ceil(curT*1.25/10)*10);
+  while(!ok(hi)){ lo=hi; hi*=2; if(hi>1e6)return null; }
+  while(hi-lo>10){ const mid=Math.round((lo+hi)/20)*10; if(mid<=lo||mid>=hi)break; if(ok(mid))hi=mid; else lo=mid; }
+  const x=split(hi); return {VTI:x.VTI,VXUS:x.VXUS,total:hi,need:hi,raise:true,chance:pc};
 }
 // Save the plan when it moves enough to matter (5% or $20); the server turns a change into one alert with Done / Skip.
 function syncPlan(){ if(!synced||!S.rh||!ALS)return; const p=planDCA(); if(!p)return; const o=S.plan, big=(a,b)=>Math.abs(a-b)>=Math.max(20,.05*Math.max(a,b));
@@ -2498,8 +2508,8 @@ function dcaGoal(){
   const el=$('dbGoal'), R=REC(), cur=R.daily||Math.round((R.a1+R.a2)/21), h=holdings();
   if(!(h.total>0)||!(monthsTo(S.goalAge)>0)){el.innerHTML='';return;}
   if(!proj){clearTimeout(dcaGoal.t); dcaGoal.t=setTimeout(dcaGoal,150); if(el.innerHTML)return;}
-  const P=planDCA(), need=h.total>=S.goal?0:(P?P.need:dailyFor(PLAN_P)), sp=()=>'VTI '+usd(P.VTI)+' · VXUS '+usd(P.VXUS);
-  const reached=h.total>=S.goal, ok=reached||(P?!P.raise:need!=null&&cur>=need), tgt=P?P.total:need==null?null:Math.ceil(need/10)*10, g=usd(S.goal).replace(/,000,000$/,'M').replace(/(\d),(\d)00,000$/,'$1.$2M');
+  const P=planDCA(), need=h.total>=S.goal?0:(P?P.need:null), sp=()=>'VTI '+usd(P.VTI)+' · VXUS '+usd(P.VXUS);
+  const reached=h.total>=S.goal, ok=reached||(P?!P.raise:true), tgt=P?P.total:null, g=usd(S.goal).replace(/,000,000$/,'M').replace(/(\d),(\d)00,000$/,'$1.$2M');
   const per=sym=>{const l=(R.list||[]).filter(x=>x.symbol===sym&&!x.stopped&&x.freq==='daily'); return l.length?l.reduce((t,x)=>t+(+x.amount||0),0):Math.round((sym==='VTI'?R.a1:R.a2)/21);};
   const curSp='VTI '+usd(per('VTI'))+' · VXUS '+usd(per('VXUS')), curTot=per('VTI')+per('VXUS');
   const goalBtn='<button type="button" class="dged" id="dgEdit">'+g+' by '+S.goalAge+' ✎</button>';
