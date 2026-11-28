@@ -714,24 +714,12 @@ async function notify(title, body, url, tag) {
   return sent;
 }
 const money = v => '$' + Math.round(v).toLocaleString('en-US');
-// ---------- Buy Alerts: daily buys that flex with each fund's drop ----------
-// Each fund (VTI, VXUS) has its own band, based on how far it is below its own high (highest close in 2 years):
-// under 10% = normal, 10-15% = 1.25x, 15-20% = 1.5x, 20-30% = 1.75x, 30%+ = 2x the normal daily buy. "Normal" is learned
-// from your recurring buys while a fund is in the normal band. A fund moves up a band as soon as it crosses the line and
-// down only after recovering 2 points past it, so a market hovering at a line doesn't flip-flop. Whenever the recommended
-// amounts change you get one alert; it checks itself off once Robinhood's recurring buys match.
-// Why: since 1950, a dollar invested 20-30% below the S&P's high grew a median 44% over 3 years vs 36% on an average day,
-// and 30%+ below averaged +99% over 5 years vs +69% (tools/dip_forward_returns.py); 10-20% below was about average,
-// so the early bands are small.
+// ---------- Plan alerts: daily buys that keep a 90% chance of the goal ----------
+// Steady buying, no market timing: the daily buy changes only when the app's 90%-chance plan needs more than you buy now
+// (it never suggests cutting). Each change is one alert; it checks itself off once Robinhood's recurring buys match.
+// Earlier versions boosted buys when a fund fell 10%+ below its high; BANDS stays only to read those older alerts and to
+// unwind a boost that is still running (one "back to normal" alert).
 const BANDS = [[0, 1, 'Normal'], [10, 1.25, '10–15% below high'], [15, 1.5, '15–20% below high'], [20, 1.75, '20–30% below high'], [30, 2, '30%+ below high']];
-const BAND_HYST = 2;
-// Fear boost: when the VIX is 30+ (on until it falls below 25), a fund that's already 10%+ below its high moves up one band
-// (cap 2x). Since 1990, with the S&P 10-30% below its high, the next year's median return was 21-36% with VIX 30+ vs
-// -1% to 17% otherwise. Only ~10 panic periods back this, so it's a one-step nudge, not more.
-const VIX_ON = 30, VIX_OFF = 25;
-let vixCache = null;
-async function vixNow() { if (vixCache && Date.now() - vixCache.at < 5 * 60e3) return vixCache.v;
-  try { const q = await yahoo('%5EVIX'); vixCache = { v: q.price, at: Date.now() }; return q.price; } catch (e) { return vixCache ? vixCache.v : null; } }
 const FUNDS = ['VTI', 'VXUS'];
 const alertsFile = () => path.join(DATA_DIR, 'alerts.json');
 const flexFile = () => path.join(DATA_DIR, 'dca_flex.json');
@@ -744,51 +732,41 @@ function dailyNow(st) {
   const g = sym => Math.round(r.filter(x => x.symbol === sym).reduce((t, x) => t + (+x.amount || 0), 0));
   return { VTI: g('VTI'), VXUS: g('VXUS') };
 }
-async function fundDrops() { // each fund's % below its highest close in the last 2 years, using the live price
-  const q = await quotes().catch(() => ({})), out = {};
-  for (const f of FUNDS) { const h = await history(f, '1y'), c = h.c || [], last = (q[f] && q[f].price) || c[c.length - 1]; const hi = Math.max(...c, last);
-    out[f] = { last, high: hi, dd: (1 - last / hi) * 100 }; }
-  return out;
-}
-// Highest band whose line the drop has reached; lines at or below the current band count 2 points lower, so a fund steps up
-// as soon as it crosses a line but only steps down once it has recovered 2 points past it.
-const bandFor = (dd, prev) => { let b = 0; BANDS.forEach((x, i) => { if (dd >= x[0] - (i <= prev ? BAND_HYST : 0)) b = i; }); return b; };
 let flexCache = null;
 async function checkAlerts() {
-  const drops = await fundDrops(); const st = readState(), now = dailyNow(st), flex = readFlex(), alerts = readAlerts(), at = new Date().toISOString(), notes = [];
+  const st = readState(), now = dailyNow(st), flex = readFlex(), alerts = readAlerts(), at = new Date().toISOString(), notes = [];
   let changed = false;
   for (const a of alerts) if (a.status === 'pending' && a.type !== 'dca') { a.status = 'replaced'; changed = true; } // retire earlier alert styles
   const pending = alerts.find(a => a.status === 'pending' && a.type === 'dca');
-  for (const f of FUNDS) {
-    flex.band[f] = bandFor(drops[f].dd, flex.band[f] || 0);
-  }
   // Normal = what Robinhood buys now, unless you're running a boost you accepted (Done): then it's that alert's pre-boost base.
   // Only the latest Done alert counts, and only for funds it boosted (dip band > 0) while Robinhood still buys its amounts.
   const lastDone = alerts.filter(a => a.type === 'dca' && a.status === 'done').slice(-1)[0];
   const live = lastDone && FUNDS.every(f => Math.abs(now[f] - lastDone.to[f]) <= Math.max(2, lastDone.to[f] * 0.02));
   FUNDS.forEach(f => { const bi = live && lastDone.bands ? lastDone.bands[f] || 0 : 0;
     const v = bi > 0 ? (lastDone.pb ? lastDone.pb[f] : Math.round(now[f] / BANDS[bi][1])) : now[f]; if (v > 0) flex.base[f] = v; });
-  const vix = await vixNow(); if (vix != null) flex.panic = flex.panic ? vix >= VIX_OFF : vix >= VIX_ON;
-  flex.eff = {}; FUNDS.forEach(f => { const b = flex.band[f] || 0; flex.eff[f] = b > 0 && flex.panic ? Math.min(b + 1, BANDS.length - 1) : b; });
+  flex.band = { VTI: 0, VXUS: 0 }; flex.eff = { VTI: 0, VXUS: 0 }; flex.panic = false;
   // Base = the app's 90%-chance plan when it is at least your normal total (it only ever raises), else your normal buys.
   const pl = st.plan, plOk = pl && +pl.VTI >= 0 && +pl.VXUS >= 0 && (+pl.VTI + +pl.VXUS) >= (flex.base.VTI || 0) + (flex.base.VXUS || 0);
   const base = plOk ? { VTI: Math.round(+pl.VTI), VXUS: Math.round(+pl.VXUS) } : { VTI: flex.base.VTI || 0, VXUS: flex.base.VXUS || 0 };
   flex.plan = plOk ? base : null;
-  const target = {}; FUNDS.forEach(f => { target[f] = Math.round(base[f] * BANDS[flex.eff[f]][1]); });
+  const target = { VTI: base.VTI, VXUS: base.VXUS };
   const last = alerts.filter(a => a.type === 'dca').slice(-1)[0], lastTo = last ? last.to : { VTI: flex.base.VTI || 0, VXUS: flex.base.VXUS || 0 };
-  if ((flex.base.VTI || flex.base.VXUS) && FUNDS.some(f => target[f] !== lastTo[f])) {
+  const matches = FUNDS.every(f => Math.abs(now[f] - target[f]) <= Math.max(2, target[f] * 0.02));
+  // Already buying the target (e.g. an old dip-boost alert still waiting): close it quietly, no new alert or push.
+  if (matches && pending && FUNDS.some(f => target[f] !== pending.to[f])) { pending.status = 'replaced'; changed = true; }
+  else if ((flex.base.VTI || flex.base.VXUS) && FUNDS.some(f => target[f] !== lastTo[f]) && !matches) {
     if (pending) pending.status = 'replaced';
-    const up = FUNDS.some(f => target[f] > (flex.base[f] || 0)), dip = FUNDS.some(f => flex.eff[f] > 0);
+    const up = FUNDS.some(f => target[f] > (flex.base[f] || 0));
     alerts.push({ id: crypto.randomBytes(4).toString('hex'), type: 'dca', at, from: { ...now }, to: target, base: { ...flex.base }, pb: { ...base }, plan: !!flex.plan,
-      bands: { ...flex.eff }, vix: vix != null ? Math.round(vix * 10) / 10 : null, dd: { VTI: +drops.VTI.dd.toFixed(1), VXUS: +drops.VXUS.dd.toFixed(1) }, status: 'pending' });
-    notes.push([dip && up ? 'Buy Alert: raise your daily buys' : up ? 'Plan update: raise your daily buys for a 90% chance' : 'Daily buys back to normal', 'Set recurring buys to ' + money(target.VTI) + ' VTI + ' + money(target.VXUS) + ' VXUS a day (now ' + money(now.VTI + now.VXUS) + ').', 'dca']);
+      bands: { VTI: 0, VXUS: 0 }, status: 'pending' });
+    notes.push([up ? 'Plan update: raise your daily buys for a 90% chance' : 'Daily buys back to normal', 'Set recurring buys to ' + money(target.VTI) + ' VTI + ' + money(target.VXUS) + ' VXUS a day (now ' + money(now.VTI + now.VXUS) + ').', 'dca']);
     changed = true;
   }
   for (const a of alerts.filter(a => a.status === 'pending' && a.type === 'dca')) {
     if (FUNDS.every(f => Math.abs(now[f] - a.to[f]) <= Math.max(2, a.to[f] * 0.02))) { a.status = 'done'; a.doneAt = at; changed = true;
       notes.push(['✓ Daily buys updated', 'Robinhood is buying ' + money(now.VTI) + ' VTI + ' + money(now.VXUS) + ' VXUS a day. Nice work.', 'done-' + a.id]); }
   }
-  writeFlex(flex); flexCache = { drops, flex, target, now, vix };
+  writeFlex(flex); flexCache = { drops: null, flex, target, now, vix: null };
   if (changed) writeAlerts(alerts);
   for (const [t, b, tag] of notes) notify(t, b, '/?tab=alerts', tag).catch(() => {});
 }
@@ -904,7 +882,7 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/api/alerts' && req.method === 'GET') {
     let x = null; try { x = await spxSnapshot(); } catch (e) { /* show alerts without the S&P line */ }
     if (!flexCache) { try { await checkAlerts(); } catch (e) { /* show what we have */ } }
-    return json(res, 200, { alerts: readAlerts(), bands: BANDS, hyst: BAND_HYST, daily: dailyNow(readState()), flex: flexCache, spx: x ? { last: x.last, peak: x.peak } : null });
+    return json(res, 200, { alerts: readAlerts(), bands: BANDS, daily: dailyNow(readState()), flex: flexCache, spx: x ? { last: x.last, peak: x.peak } : null });
   }
   { const m = url.pathname.match(/^\/api\/alerts\/([0-9a-f]{8})\/(skip|done|reopen)$/);
     if (m && req.method === 'POST') { const all = readAlerts(), a = all.find(z => z.id === m[1]); if (!a) return json(res, 404, { error: 'not found' });
