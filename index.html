@@ -1936,7 +1936,7 @@ function spxChart(x,T){
   const S0=x.series||[]; if(S0.length<20)return '';
   // Phones: edge-to-edge like the other charts (no price scale or grid); labels keep a 16px inset.
   const fb=matchMedia('(max-width:640px)').matches, rc=$('spx').getBoundingClientRect();
-  const W=fb?innerWidth:Math.max(300,($('spx').clientWidth||600)), H=Math.round(fb?Math.max(220,W*.6):Math.min(240,Math.max(170,W*.36))), m=fb?{l:0,r:24,t:18,b:24}:{l:4,r:56,t:14,b:22}, iw=W-m.l-m.r, ih=H-m.t-m.b, pin=fb?16:0;
+  const W=fb?innerWidth:Math.max(300,($('spx').clientWidth||600)), H=Math.round(fb?Math.max(220,W*.6):Math.min(240,Math.max(170,W*.36))), m=fb?{l:14,r:30,t:18,b:24}:{l:4,r:56,t:14,b:22}, iw=W-m.l-m.r, ih=H-m.t-m.b, pin=fb?16:0;
   const t0=S0[0][0], tNow=S0[S0.length-1][0], tEnd=Date.UTC(T.year,11,31), tg=T.banks.map(b=>b[1]).concat(T.avg?[T.avg]:[]), tLo=Math.min(...tg), tHi=Math.max(...tg), tMid=T.avg||tg.reduce((a,b)=>a+b,0)/tg.length;
   const vals=S0.map(p=>p[1]).concat(S0.map(p=>p[2]).filter(Boolean),[x.hi52,tLo,tHi]); let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo)*.08; lo-=pad; hi+=pad;
   const X=t=>m.l+(t-t0)/(tEnd-t0)*iw, Y=v=>m.t+(1-(v-lo)/(hi-lo))*ih, n=v=>Math.round(v).toLocaleString('en-US');
@@ -2101,7 +2101,7 @@ function mchart(el,sym,h){
   // Phones: edge-to-edge chart like Robinhood (no price scale or grid); press and hold still shows prices.
   const fb=matchMedia('(max-width:640px)').matches, mkw=el.querySelector('.mkw');
   if(fb){const r=el.getBoundingClientRect(); mkw.style.margin='0 '+(-(innerWidth-r.right))+'px 0 '+(-r.left)+'px';}
-  const svg=el.querySelector('svg'), W=fb?innerWidth:Math.max(300,el.clientWidth), H=Math.round(fb?Math.max(240,W*.66):matchMedia('(min-width:1024px)').matches?Math.min(340,Math.max(260,W*.5)):Math.min(260,Math.max(180,W*.32))), m=fb?{l:0,r:0,t:24,b:24}:{l:4,r:52,t:24,b:22}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+  const svg=el.querySelector('svg'), W=fb?innerWidth:Math.max(300,el.clientWidth), H=Math.round(fb?Math.max(240,W*.66):matchMedia('(min-width:1024px)').matches?Math.min(340,Math.max(260,W*.5)):Math.min(260,Math.max(180,W*.32))), m=fb?{l:14,r:30,t:24,b:24}:{l:4,r:52,t:24,b:22}, iw=W-m.l-m.r, ih=H-m.t-m.b;
   const mv=ma.filter(v=>v!=null); let lo=Math.min(...c,...mv), hi=Math.max(...c,...mv); const pad=(hi-lo)*.06; lo=Math.max(0,lo-pad); hi+=pad;
   const X=i=>m.l+i/(n-1)*iw, Y=v=>m.t+(1-(v-lo)/(hi-lo))*ih, g1=css('--g'), ink2=css('--ink2'), line=css('--line'), sf=css('--surface');
   let g=''; const st=[1,2,5,10,20,25,50,100].find(x=>(hi-lo)/x<=4)||200;
