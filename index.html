@@ -1331,7 +1331,6 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
           <li>Since 1990, with the S&amp;P 10–30% below its high and the VIX at 30+, the next year's median return was 21–36%, versus −1% to 17% with a lower VIX.</li>
         </ul>
       </details>
-      <details class="edtg" id="alHistW"><summary>History</summary><div id="alList"></div></details>
       <span id="alNow" hidden></span>
     </section>
   </div>
@@ -2053,9 +2052,6 @@ async function alertsTab(){
     sc='<div class="opsc"><div><b>'+days+'</b><span>sale buy day'+(days===1?'':'s')+'</span></div><div><b>'+usd(extra)+'</b><span>extra invested on sale</span></div><div><b>'+(start?fd(start.at):'—')+'</b><span>sale started</span></div></div>'; }
   $('alScore').innerHTML='';
   $('alBands').innerHTML=B.map((b,i)=>{const on=['VTI','VXUS'].filter(f=>(eff[f]||0)===i); return '<div class="fb'+(on.length?' on':'')+'"><b>'+(i?b[0]+(B[i+1]?'–'+B[i+1][0]+'%':'%+'):'Under 10%')+'</b><span>'+(i?b[1]+'× normal':'Normal')+'</span>'+(on.length?'<em>'+on.join(' · ')+'</em>':'')+'</div>';}).join('');
-  const hist=all.filter(a=>a.status!=='pending'), lbl={done:'✓ Done',replaced:'Replaced',skipped:'Skipped'};
-  $('alHistW').hidden=!hist.length;
-  $('alList').innerHTML=hist.map(a=>'<div class="bh"><span>'+fd(a.at)+'</span><span>VTI '+usd(a.to.VTI)+' · VXUS '+usd(a.to.VXUS)+' /day</span><span class="'+(a.status==='done'?'g':'muted')+'">'+(lbl[a.status]||a.status)+(a.status==='skipped'?' <button type="button" class="rlink" data-al="'+a.id+'" data-act="reopen">Reopen</button>':'')+'</span></div>').join('');
   document.querySelectorAll('#alAct [data-al], #buyc [data-al]').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{await fetch('/api/alerts/'+b.dataset.al+'/'+b.dataset.act,{method:'POST'});}catch(e){} await loadAlerts(true); alertsTab(); dipAlert(); });
 }
 // Keep It Going: a streak, milestones and badges that only go up. Up days and down days are both wins.
