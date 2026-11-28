@@ -988,7 +988,7 @@ body.vm-on .tabs{visibility:hidden}
 .dcafund .dav{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 10px;font-size:13px;color:var(--ink2);margin-top:6px} .dcafund .dav b{color:var(--ink)} .dcafund .dav .pill{flex:none;background:var(--g);color:#000;font-weight:700;border-radius:99px;padding:2px 9px;font-size:12px}
 .dcafund .dwin{font-size:12px;font-weight:600;color:var(--gt)} .dcafund .dwin::before{content:'★ '}
 @media (max-width:560px){.dcafund .dsh{font-size:20px} .dcafund .fr{flex-direction:column;gap:0}}
-.dcafund .dh .pill{flex:none;background:var(--g);color:#000;font-weight:700;border-radius:99px;padding:2px 8px;font-size:11px} .dcafund .dpct{display:block;font-size:12px;font-weight:700;line-height:16px;color:var(--gt)} .dcafund .dpct.dn{color:var(--ink2)}
+.dcafund .dh .pill{flex:none;background:var(--g);color:#000;font-weight:700;border-radius:99px;padding:2px 8px;font-size:11px} .dcafund .dbars i{display:flex;align-items:center;justify-content:center} .dcafund .dpct{font-size:13px;font-weight:800;font-style:normal;color:var(--ink)} .dcafund .dbars i.up .dpct{color:#000}
 .dsched .dtot{font-size:20px} .dsched .dtot b{font-weight:800;margin:0}
 .dsched .dsr:not(.sub){align-items:baseline} .dsched .dsr:not(.sub)>span:not(.dtot){font-size:13px;color:var(--ink2)} .dsched .dsr:not(.sub)>span.ok{color:var(--gt)}
 .dcafund .fr span.g{color:var(--gt)!important;font-weight:700!important} .dcafund .fr span:last-child:not(.g){font-weight:500;color:var(--ink2)}
@@ -2476,11 +2476,11 @@ async function dcaFunds(){
   // Avg paid = average cost of all shares you own (Robinhood position avg cost).
   const box=(k,sh)=>{ const now=price(k), avg=+ac[k]||0;
     const gain=avg&&now?(now/avg-1)*100:null;
-    // Robinhood-style: Avg Paid vs Current Price as bars scaled from zero (true proportion), with the % difference next to the price:
+    // Robinhood-style: Avg Paid vs Current Price as bars scaled from zero (true proportion), with the % difference centered in the Current Price bar:
     // green when above what you paid, gray when below (a dip is normal for steady buying, not a warning).
     return '<div><div class="dh"><b class="fn">'+k+'</b></div><div class="dsh">'+nf(sh,0)+' <small>shares</small></div>'+
       (avg&&now?(()=>{const mx=Math.max(avg,now), h=v=>(v/mx*56).toFixed(1);
-        return '<div class="dbars"><div><span class="k">Avg Paid</span><b>'+usd(avg,true)+'</b><span class="dpct" aria-hidden="true">&nbsp;</span><i style="height:'+h(avg)+'px"></i></div><div><span class="k">Current Price</span><b>'+usd(now,true)+'</b><span class="dpct'+(gain<0?' dn':'')+'">'+(gain>=0?'+':'−')+Math.abs(gain).toFixed(1)+'%</span><i class="'+(now>=avg?'up':'')+'" style="height:'+h(now)+'px"></i></div></div>';})():'')+'</div>'; };
+        return '<div class="dbars"><div><span class="k">Avg Paid</span><b>'+usd(avg,true)+'</b><i style="height:'+h(avg)+'px"></i></div><div><span class="k">Current Price</span><b>'+usd(now,true)+'</b><i class="'+(now>=avg?'up':'')+'" style="height:'+h(now)+'px"><span class="dpct">'+(gain>=0?'+':'−')+Math.abs(gain).toFixed(1)+'%</span></i></div></div>';})():'')+'</div>'; };
   $('dbFund').innerHTML=box('VTI',+S.shVTI||0)+box('VXUS',+S.shVXUS||0);
 }
 // DCA tab: real recurring buys from Robinhood (no guessed schedule)
