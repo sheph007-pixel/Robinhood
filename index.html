@@ -564,7 +564,7 @@ input.ro{background:transparent!important;border-color:transparent!important;pad
 .dgoal .dgbig{font-size:26px;font-weight:800;letter-spacing:-.02em} .dgoal .dgtop{display:flex;justify-content:space-between;align-items:center;gap:10px} .dgoal .dgpct{flex:none;font-size:14px;font-weight:700;border-radius:99px;padding:4px 10px;background:var(--surface);color:var(--ink)} .dplan.ok .dgpct{background:var(--g);color:#000} .dgoal .dgsub{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .dgoal .dgsub b{color:var(--ink);font-weight:700} .dgoal .dgsub .dged{font-size:15px} .dgoal .dgsp{font-size:13px;color:var(--ink2)}
 .dgoal{display:flex;flex-direction:column;gap:8px}
 .dgoal .dgh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:var(--ink2)}
-.dgoal .dgt{display:grid;grid-template-columns:1fr auto;gap:6px 0;align-items:baseline;font-size:16px;font-weight:600;margin:4px 0 2px} .dgoal .dgt.c3{grid-template-columns:1fr auto auto}
+.dgoal .dgt{display:grid;grid-template-columns:1fr auto;gap:6px 0;align-items:baseline;font-size:16px;font-weight:600;margin:4px 0 2px} .dgoal .dgt.c3{grid-template-columns:1fr auto auto} .dgoal .dgt.c4{grid-template-columns:1fr auto auto auto} .dgoal .dgt.c4>span{padding-left:14px}
 .dgoal .dgt>span{text-align:right;white-space:nowrap;padding-left:18px;color:var(--ink)} .dgoal .dgt .f{text-align:left;font-weight:700;padding-left:0} .dgoal .dgt>.h{font-size:12px;font-weight:600;color:var(--ink2)} .dgoal .dgt>.up{color:var(--gt);font-weight:800}
 .dgoal .dgt .t{border-top:1px solid var(--line);padding-top:6px;font-weight:800} .dgoal .dab2{display:flex;gap:8px} .dgoal .dab2 .btn{flex:1}
 .dgoal .dged{font:inherit;font-size:13px;font-weight:600;color:var(--gt);background:none;border:0;padding:0;cursor:pointer}
@@ -2577,9 +2577,15 @@ function dcaGoal(){
   if(mode==='ok'&&lateR.length){ mode='chk'; why='No Robinhood buys since '+fdShort(lateR[0].lastDate)+'. Check your recurring investments in Robinhood.'; }
   const two=!!to&&F2.some(f=>to[f]!==now[f]), h2=mode==='chg'?'Change To':'New';
   const cell=(f,v)=>'<span class="'+(to[f]!==now[f]?'up':'')+'">'+usd(v)+'</span>';
-  const tbl='<div class="dgt'+(two?' c3':'')+'"><span></span><span class="h">'+'Current'+'</span>'+(two?'<span class="h">'+h2+'</span>':'')+
-    F2.map(f=>'<span class="f">'+f+'</span><span>'+usd(now[f])+'</span>'+(two?cell(f,to[f]):'')).join('')+
-    '<span class="f t">Total</span><span class="t">'+usd(now.VTI+now.VXUS)+'</span>'+(two?'<span class="t up">'+usd(to.VTI+to.VXUS)+'</span>':'')+'</div>';
+  // Money going in at the daily rate: 21 market days a month, 252 a year (the same rates the projections use).
+  const MD=21, YD=252, nT=now.VTI+now.VXUS;
+  const tbl=two?'<div class="dgt c3"><span></span><span class="h">Current / day</span><span class="h">'+h2+' / day</span>'+
+    F2.map(f=>'<span class="f">'+f+'</span><span>'+usd(now[f])+'</span>'+cell(f,to[f])).join('')+
+    '<span class="f t">Total</span><span class="t">'+usd(nT)+'</span><span class="t up">'+usd(to.VTI+to.VXUS)+'</span></div>'+
+    '<div class="dgsp">Going in: '+usd(nT*MD)+' → <b>'+usd((to.VTI+to.VXUS)*MD)+'</b>/mo · '+usd(nT*YD)+' → <b>'+usd((to.VTI+to.VXUS)*YD)+'</b>/yr</div>'
+    :'<div class="dgt c4"><span></span><span class="h">Daily</span><span class="h">Monthly</span><span class="h">Yearly</span>'+
+    F2.map(f=>'<span class="f">'+f+'</span><span>'+usd(now[f])+'</span><span>'+usd(now[f]*MD)+'</span><span>'+usd(now[f]*YD)+'</span>').join('')+
+    '<span class="f t">Total</span><span class="t">'+usd(nT)+'</span><span class="t">'+usd(nT*MD)+'</span><span class="t">'+usd(nT*YD)+'</span></div>';
   const title=reached?'✓ Goal Reached':mode==='chg'?'Change Daily Buys':mode==='wait'?'⏳ Updating':mode==='chk'?'Check Robinhood':'✓ On Track';
   el.parentNode.className='dplan '+(mode==='chg'||mode==='chk'?'low':mode==='wait'?'wait':'ok');
   el.innerHTML='<div class="dgtop"><div class="dgbig">'+title+'</div>'+pc+'</div>'+tbl+
