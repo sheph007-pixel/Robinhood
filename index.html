@@ -1291,7 +1291,7 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
     <div class="aimsg" id="brBody"><span class="typing">Loading today's brief…</span></div>
   </section>
   <section class="card">
-    <div class="head"><h2>Markets</h2><div class="chips" id="mRange" role="group" aria-label="Time range" hidden><button data-r="1y">1Y</button><button data-r="5y">5Y</button><button data-r="10y">10Y</button><button data-r="15y">15Y</button><button data-r="20y">20Y</button><button data-r="max">All</button></div></div>
+    <div class="head"><h2>Markets</h2></div>
     <div class="mk" id="mkVTI"></div>
     <div class="mk" id="mkVXUS"></div>
   </section>
@@ -1659,7 +1659,7 @@ async function pastLoad(){ const yo=(S.rh||{}).yo, so=(S.rh||{}).so||[], cp=S.ca
       pts.push({d, v:Math.max(0,v)*a.c[i]+Math.max(0,x)*pxb(ts)+Math.max(0,sv)+(+cp.brokerage||0)}); });
     PAST=pts.length>1?{pts}:null; drawPast(); }catch(e){ PASTK=''; } }
 // Holdings progress chart, Robinhood style: thin line, dotted line at the range's starting value, ranges underneath, drag to scrub.
-const PRANGES=[['3m','3M',91,'Past 3 months'],['6m','6M',182,'Past 6 months'],['ytd','YTD',0,'This year'],['1y','1Y',365,'Past year'],['5y','5Y',1826,'Past 5 years'],['all','All',36500,'Since you started']];
+const PRANGES=[['6m','6M',182,'Past 6 months'],['ytd','YTD',0,'This year'],['1y','1Y',365,'Past year'],['5y','5Y',1826,'Past 5 years'],['10y','10Y',3652,'Past 10 years'],['all','All',36500,'Since you started']]; // same ranges as the Markets charts
 function drawPast(){ if($('tab-port').hidden)return; const el=$('pastChart'), hd=$('pastHd'), T0=holdings().total, rr=$('pastR');
   if(!PAST){ pastLoad(); hd.innerHTML='<b>'+usd(Math.round(T0))+'</b><span>Your history fills in after the next sync.</span>'; el.innerHTML=''; rr.hidden=true; return; }
   const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}), span=(Date.now()-Date.parse(PAST.pts[0].d))/864e5, RS=PRANGES.filter(r=>r[0]==='all'||r[0]==='ytd'||r[2]<span*1.05);
@@ -1833,7 +1833,7 @@ function scroller(){return phoneScroll()?document.querySelector('main'):null;}
 function scrollTop0(){const m=scroller(); if(m)m.scrollTop=0; else window.scrollTo(0,0);}
 function scrollPos(){const m=scroller(); return m?m.scrollTop:window.scrollY;}
 function showTab(t){if(t==='alerts')t='dca2';const changed=S.tab!==t;S.tab=t;try{localStorage.setItem('portfolio-v1',JSON.stringify(S));}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
-  $('tab-home').hidden=t!=='home'; $('tab-hold').hidden=t!=='hold'; $('tab-mkt').hidden=t!=='mkt'; $('tab-port').hidden=t!=='port'; if(t==='port')portfolio(); $('tab-alerts').hidden=t!=='alerts'; $('tab-ai').hidden=t!=='ai';  $('tab-dca2').hidden=t!=='dca2'; if(t==='dca2')dcaBuys();  document.body.classList.toggle('on-ai',t==='ai'); if(t==='ai')aiShow(); if(t==='mkt'){if(changed)S.mr='20y';markets();} if(t==='hold')nwLoad(false); if(t==='home')draw(); if(changed)scrollTop0();}
+  $('tab-home').hidden=t!=='home'; $('tab-hold').hidden=t!=='hold'; $('tab-mkt').hidden=t!=='mkt'; $('tab-port').hidden=t!=='port'; if(t==='port')portfolio(); $('tab-alerts').hidden=t!=='alerts'; $('tab-ai').hidden=t!=='ai';  $('tab-dca2').hidden=t!=='dca2'; if(t==='dca2')dcaBuys();  document.body.classList.toggle('on-ai',t==='ai'); if(t==='ai')aiShow(); if(t==='mkt'){if(changed)S.mr='max';markets();} if(t==='hold')nwLoad(false); if(t==='home')draw(); if(changed)scrollTop0();}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 const HC={};
 let BRIEF=null, briefAt=0;
@@ -2072,9 +2072,9 @@ function toast(items){ const d=document.createElement('div'); d.className='ktoas
 // Range switches keep the current charts on screen until the new data is in, then redraw in place (no layout jump).
 // After the first draw, the other ranges load quietly in the background so later switches are instant.
 let MSEQ=0, MPRE=false;
-const MRANGES=['6m','1y','5y','10y','15y','20y','max'];
+const MRANGES=['6m','ytd','1y','5y','10y','max']; // same ranges as the Holdings chart
 async function mhist(sym,r){ const k=sym+r; if(!HC[k]){ const x=await fetch('/api/history?s='+sym+'&r='+r); if(!x.ok)throw 0; HC[k]=await x.json(); } return HC[k]; }
-async function markets(rangeOnly){ if(!rangeOnly)spxCard(); if(!MRANGES.includes(S.mr))S.mr='20y'; // long-term views only
+async function markets(rangeOnly){ if(!rangeOnly)spxCard(); if(!MRANGES.includes(S.mr))S.mr='max'; // long-term views only
   const r=S.mr, seq=++MSEQ;
   ['VTI','VXUS'].forEach(sym=>{const el=$('mk'+sym); if(!el.querySelector('svg'))el.innerHTML='<div class="muted small">Loading '+sym+'…</div>';});
   document.querySelectorAll('.mrr button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===r)));
@@ -2085,7 +2085,7 @@ async function markets(rangeOnly){ if(!rangeOnly)spxCard(); if(!MRANGES.includes
 }
 function mchart(el,sym,h){
   const C=h.c.slice(), Tm=h.t.slice(); if(Q[sym]&&Q[sym].price){C.push(Q[sym].price);Tm.push(Date.now());}
-  const rg=S.mr||'20y', win={'6m':200,'1y':200,'5y':40,'10y':40,'15y':40,'20y':40,'max':10}[rg]||1e9, yrsBack={'6m':.5,'1y':1,'5y':5,'10y':10,'15y':15,'20y':20}[rg], intra=rg==='1w'||rg==='1m';
+  const rg=S.mr||'max', win={'6m':200,'ytd':200,'1y':200,'5y':40,'10y':40,'max':10}[rg]||1e9, yrsBack=rg==='ytd'?(Date.now()-Date.UTC(new Date().getFullYear(),0,1))/(365.25*864e5):{'6m':.5,'1y':1,'5y':5,'10y':10}[rg], intra=rg==='1w'||rg==='1m';
   const MA=C.map((v,i)=>{if(i<win-1)return null;let s=0;for(let j=i-win+1;j<=i;j++)s+=C[j];return s/win;});
   // Corrections: each time price fell 10%+ from its running high. Computed on the full series so peaks before the window still count.
   const DDp=[], DD=[]; { let pk=C[0],pi=0,ep=null; for(let i=0;i<C.length;i++){ if(C[i]>=pk){ if(ep){ep.end=i;DD.push(ep);ep=null;} pk=C[i];pi=i; DDp.push(0); continue; }
@@ -2094,10 +2094,10 @@ function mchart(el,sym,h){
   const c=C.slice(s0), t=Tm.slice(s0), ma=MA.slice(s0), dd=DDp.slice(s0);
   const n=c.length, first=c[0], last=c[n-1], chg=(last/first-1)*100, since=new Date(t[0]);
   const names={VTI:'US Total Stock Market',VXUS:'Total International Stock'};
-  const short=yrsBack&&since.getTime()>Date.now()-(yrsBack-.25)*365.25*864e5, lbl=rg==='1w'?'past week':rg==='1m'?'past month':rg==='6m'?'past 6 months':(rg==='max'||short)?'since '+since.getFullYear():'in '+yrsBack+(yrsBack===1?' year':' years');
+  const short=yrsBack&&since.getTime()>Date.now()-(yrsBack-.25)*365.25*864e5, lbl=rg==='1w'?'past week':rg==='1m'?'past month':rg==='6m'?'past 6 months':rg==='ytd'?'this year':(rg==='max'||short)?'since '+since.getFullYear():'in '+yrsBack+(yrsBack===1?' year':' years');
   el.innerHTML='<div class="mkh"><div><div class="mks">'+sym+' <span class="muted small">'+names[sym]+'</span></div><div class="mkp num">'+usd(last,true)+'</div>'+
     '<div class="num mkc '+(chg>=0?'pos':'')+'">'+(chg>=0?'+':'')+chg.toFixed(1)+'% '+lbl+'</div></div><div class="mklg"><span><i class="sw sw-px"></i>Price</span>'+(intra?'':'<span><i class="sw sw-ma"></i>200-Day Average</span>')+''+(intra?'':'<span><i class="sw sw-dd"></i>10%+ Drop</span>')+'</div></div><div class="mkw"><svg></svg><div class="mtip"></div></div>'+
-    '<div class="mrr" role="group" aria-label="Time range">'+[['6m','6M'],['1y','1Y'],['5y','5Y'],['10y','10Y'],['15y','15Y'],['20y','20Y'],['max','All']].map(([k,l])=>'<button type="button" data-r="'+k+'" aria-pressed="'+(k===rg)+'">'+l+'</button>').join('')+'</div>';
+    '<div class="mrr" role="group" aria-label="Time range">'+[['6m','6M'],['ytd','YTD'],['1y','1Y'],['5y','5Y'],['10y','10Y'],['max','All']].map(([k,l])=>'<button type="button" data-r="'+k+'" aria-pressed="'+(k===rg)+'">'+l+'</button>').join('')+'</div>';
   // Phones: edge-to-edge chart like Robinhood (no price scale or grid); press and hold still shows prices.
   const fb=matchMedia('(max-width:640px)').matches, mkw=el.querySelector('.mkw');
   if(fb){const r=el.getBoundingClientRect(); mkw.style.margin='0 '+(-(innerWidth-r.right))+'px 0 '+(-r.left)+'px';}
