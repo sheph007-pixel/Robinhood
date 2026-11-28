@@ -963,9 +963,6 @@ body.vm-on .tabs{visibility:hidden}
 .nwadd{display:flex;gap:8px;margin-top:10px} .nwadd input{flex:1;min-width:0} .nwadd #nwAmt{max-width:130px} .nwadd .btn{width:auto;padding:10px 16px}
 .tabs button[hidden]{display:none!important}
 
-#dbSum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
-#dbSum>div{background:var(--soft);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0}
-#dbSum .k{font-size:12px;color:var(--ink2)} #dbSum .v{font-size:18px;font-weight:800;white-space:nowrap} #dbSum .s{font-size:12px;color:var(--ink2)}
 
 .dcafund{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .dcafund>div{background:var(--soft);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -1319,7 +1316,6 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
     <div class="dplan"><div class="dgoal num" id="dbGoal"></div><div class="dsched num" id="dbSched"></div></div>
     <h3 class="dsec">Bought So Far</h3>
     <div class="dcafund num" id="dbFund"></div>
-    <div class="dcasum num" id="dbSum"></div>
     <div class="dcalist num" id="dbList"></div>
   </section>
   </div>
@@ -2478,10 +2474,6 @@ async function dcaFunds(){
   const rh=S.rh||{}, buys=(rh.buys&&rh.buys.length?rh.buys:(rh.recent||[]).map(o=>({d:o.date,s:o.symbol,a:o.amount,p:o.price})));
   const y=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}).slice(0,4), ac=S.avgCost||{};
   const nf=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-  // Dollars invested per fund: this calendar month, and the rolling 12 months (synced y1 totals; calendar-year buys as fallback).
-  const inv=k=>{const d30=new Date(Date.now()-30*864e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'}), y1=(rh.y1||{})[k];
-    return {m:buys.filter(b=>b.s===k&&b.d>d30).reduce((t,b)=>t+(+b.a||0),0), y:y1&&y1.ba!=null?+y1.ba:buys.filter(b=>b.s===k&&b.d.startsWith(y)).reduce((t,b)=>t+(+b.a||0),0)};};
-  dcaFunds.inv=inv;
   // Avg paid = average cost of all shares you own (Robinhood position avg cost).
   const box=(k,sh)=>{ const now=price(k), avg=+ac[k]||0;
     const gain=avg&&now?(now/avg-1)*100:null;
@@ -2561,11 +2553,8 @@ const fdShort=k=>new Date(k+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'
 function dcaBuys(){
   dcaFunds(); dcaSched(); setTimeout(dcaGoal,0); setTimeout(()=>loadAlerts().then(()=>{syncPlan();dcaGoal();}),400);
   const rh=S.rh||{}, buys=(rh.buys&&rh.buys.length?rh.buys:(rh.recent||[]).map(o=>({d:o.date,s:o.symbol,a:o.amount,p:o.price}))).slice().sort((a,b)=>b.d.localeCompare(a.d));
-  if(!buys.length){$('dbSum').innerHTML='';$('dbList').innerHTML='<p class="muted">No recurring buys synced yet. Tap Refresh to sync with Robinhood.</p>';return;}
+  if(!buys.length){$('dbList').innerHTML='<p class="muted">No recurring buys synced yet. Tap Refresh to sync with Robinhood.</p>';return;}
   const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}), m=today.slice(0,7), y=today.slice(0,4), d30=new Date(Date.now()-30*864e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
-  const tile=(k,v)=>'<div><span class="k">'+k+'</span><span class="v">'+usd(v)+'</span></div>';
-  const I=dcaFunds.inv, tm=I('VTI').m+I('VXUS').m, ty=I('VTI').y+I('VXUS').y;
-  $('dbSum').innerHTML=tile('Last 30 Days',tm)+tile('Last 12 Months',ty);
   const fd=v=>new Date(v+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
   // One row per buy day (VTI and VXUS together); the last week shows, older days fold away.
   const byDay=[]; buys.forEach(b=>{let r=byDay[byDay.length-1]; if(!r||r.d!==b.d){r={d:b.d,l:[],t:0,pend:false};byDay.push(r);} r.l.push(b); r.t+=+b.a||0; if(!(+b.p>0))r.pend=true;});
