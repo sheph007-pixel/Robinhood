@@ -1316,7 +1316,6 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
     <div class="dplan"><div class="dgoal num" id="dbGoal"></div><div class="dsched num" id="dbSched"></div></div>
     <h3 class="dsec">Bought So Far</h3>
     <div class="dcafund num" id="dbFund"></div>
-    <div class="dcalist num" id="dbList"></div>
   </section>
   </div>
 
@@ -2552,15 +2551,6 @@ function nextBuy(){ const t=new Date(), et=t.toLocaleDateString('en-CA',{timeZon
 const fdShort=k=>new Date(k+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
 function dcaBuys(){
   dcaFunds(); dcaSched(); setTimeout(dcaGoal,0); setTimeout(()=>loadAlerts().then(()=>{syncPlan();dcaGoal();}),400);
-  const rh=S.rh||{}, buys=(rh.buys&&rh.buys.length?rh.buys:(rh.recent||[]).map(o=>({d:o.date,s:o.symbol,a:o.amount,p:o.price}))).slice().sort((a,b)=>b.d.localeCompare(a.d));
-  if(!buys.length){$('dbList').innerHTML='<p class="muted">No recurring buys synced yet. Tap Refresh to sync with Robinhood.</p>';return;}
-  const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}), m=today.slice(0,7), y=today.slice(0,4), d30=new Date(Date.now()-30*864e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
-  const fd=v=>new Date(v+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
-  // One row per buy day (VTI and VXUS together); the last week shows, older days fold away.
-  const byDay=[]; buys.forEach(b=>{let r=byDay[byDay.length-1]; if(!r||r.d!==b.d){r={d:b.d,l:[],t:0,pend:false};byDay.push(r);} r.l.push(b); r.t+=+b.a||0; if(!(+b.p>0))r.pend=true;});
-  const row=r=>'<div><span>'+fd(r.d)+'</span><span class="muted">'+['VTI','VXUS'].map(k=>{const a=r.l.filter(b=>b.s===k).reduce((t,b)=>t+(+b.a||0),0);return a?k+' '+usd(a):'';}).filter(Boolean).join(' · ')+'</span><span><b>'+usd(r.t)+'</b></span><span class="'+(r.pend?'muted':'ok')+'">'+(r.pend?'Filling':'✓')+'</span></div>';
-  const D=byDay.slice(0,30);
-  $('dbList').innerHTML='<details class="dmore"><summary>Recent Buys</summary>'+D.map(row).join('')+'</details>';
 }
 $('onTrack').addEventListener('click',function(){const ed=$('goalEd'), open=ed.hidden; ed.hidden=!open; this.setAttribute('aria-expanded',String(open)); if(open)$('gAmt').focus();});
 $('ftInfo').addEventListener('click',e=>{e.stopPropagation();const f=document.querySelector('.ft'),o=!f.classList.contains('open');f.classList.toggle('open',o);$('ftInfo').setAttribute('aria-expanded',o);});
