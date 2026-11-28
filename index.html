@@ -564,7 +564,10 @@ input.ro{background:transparent!important;border-color:transparent!important;pad
 .dgoal .dgbig{font-size:26px;font-weight:800;letter-spacing:-.02em} .dgoal .dgtop{display:flex;justify-content:space-between;align-items:center;gap:10px} .dgoal .dgpct{flex:none;font-size:14px;font-weight:700;border-radius:99px;padding:4px 10px;background:var(--surface);color:var(--ink)} .dplan.ok .dgpct{background:var(--g);color:#000} .dgoal .dgsub{font-size:15px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .dgoal .dgsub b{color:var(--ink);font-weight:700} .dgoal .dgsub .dged{font-size:15px} .dgoal .dgsp{font-size:13px;color:var(--ink2)}
 .dgoal{display:flex;flex-direction:column;gap:8px}
 .dgoal .dgh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:700;color:var(--ink2)}
-.dgoal .dgt{display:grid;grid-template-columns:1fr auto;gap:6px 0;align-items:baseline;font-size:16px;font-weight:600;margin:4px 0 2px} .dgoal .dgt.c3{grid-template-columns:1fr auto auto} .dgoal .dgt.c4{grid-template-columns:1fr auto auto auto} .dgoal .dgt.c4>span{padding-left:14px}
+.dgoal .dgt{display:grid;grid-template-columns:1fr auto;gap:6px 0;align-items:baseline;font-size:16px;font-weight:600;margin:4px 0 2px} .dgoal .dgt.c3{grid-template-columns:1fr auto auto} .dgoal .dgh{font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.dgoal .dgm{margin:8px 0 2px} .dgoal .dgml{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink2);flex-wrap:wrap} .dgoal .dgml b{color:var(--ink)} .dgoal .dgml .ok{color:var(--gt);font-weight:700} .dgoal .dgml .bad{color:#f5a623;font-weight:700}
+.dgoal .dgbar{position:relative;height:8px;border-radius:99px;background:var(--line);margin-top:6px} .dgoal .dgbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--g)} .dgoal .dgbar i.bad{background:#f5a623} .dgoal .dgbar em{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
+.dgoal .dgauto{width:100%;margin-top:6px} .dsec{font-size:15px;font-weight:700;color:var(--ink2);margin:18px 0 8px} .dgoal .dgt.c4{grid-template-columns:1fr auto auto auto} .dgoal .dgt.c4>span{padding-left:14px}
 .dgoal .dgt>span{text-align:right;white-space:nowrap;padding-left:18px;color:var(--ink)} .dgoal .dgt .f{text-align:left;font-weight:700;padding-left:0} .dgoal .dgt>.h{font-size:12px;font-weight:600;color:var(--ink2)} .dgoal .dgt>.up{color:var(--gt);font-weight:800}
 .dgoal .dgt .t{border-top:1px solid var(--line);padding-top:6px;font-weight:800} .dgoal .dab2{display:flex;gap:8px} .dgoal .dab2 .btn{flex:1}
 .dgoal .dged{font:inherit;font-size:13px;font-weight:600;color:var(--gt);background:none;border:0;padding:0;cursor:pointer}
@@ -1316,6 +1319,7 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
     <div class="head"><h2>Recurring Buys</h2></div>
     <div class="dplan"><div class="dgoal num" id="dbGoal"></div><div class="dsched num" id="dbSched"></div></div>
     <div id="alAct"></div>
+    <h3 class="dsec">Bought So Far</h3>
     <div class="dcafund num" id="dbFund"></div>
     <div class="dcasum num" id="dbSum"></div>
     <div class="dcalist num" id="dbList"></div>
@@ -2517,15 +2521,14 @@ async function dcaFunds(){
   const y=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}).slice(0,4), ac=S.avgCost||{};
   const nf=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
   // Dollars invested per fund: this calendar month, and the rolling 12 months (synced y1 totals; calendar-year buys as fallback).
-  const inv=k=>{const m=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}).slice(0,7), y1=(rh.y1||{})[k];
-    return {m:buys.filter(b=>b.s===k&&b.d.startsWith(m)).reduce((t,b)=>t+(+b.a||0),0), y:y1&&y1.ba!=null?+y1.ba:buys.filter(b=>b.s===k&&b.d.startsWith(y)).reduce((t,b)=>t+(+b.a||0),0)};};
+  const inv=k=>{const d30=new Date(Date.now()-30*864e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'}), y1=(rh.y1||{})[k];
+    return {m:buys.filter(b=>b.s===k&&b.d>d30).reduce((t,b)=>t+(+b.a||0),0), y:y1&&y1.ba!=null?+y1.ba:buys.filter(b=>b.s===k&&b.d.startsWith(y)).reduce((t,b)=>t+(+b.a||0),0)};};
   dcaFunds.inv=inv;
   // Avg paid = average cost of all shares you own (Robinhood position avg cost).
   const box=(k,sh)=>{ const now=price(k), avg=+ac[k]||0;
     const gain=avg&&now?(now/avg-1)*100:null;
     const tag=gain==null?'':gain>=0?'<span class="pill">+'+gain.toFixed(1)+'%</span>':'';
     return '<div><div class="dh"><b class="fn">'+k+'</b>'+tag+'</div><div class="dsh">'+nf(sh,0)+' <small>shares</small></div>'+
-      '<div class="dinv"><span>This Month</span><b>'+usd(inv(k).m)+'</b></div><div class="dinv"><span>12 Months</span><b>'+usd(inv(k).y)+'</b></div>'+
       (avg&&now?(()=>{const mx=Math.max(avg,now), h=v=>Math.max(6,v/mx*36).toFixed(0);
         return '<div class="dbars"><div><span class="k">Avg Paid</span><b>'+usd(avg,true)+'</b><i style="height:'+h(avg)+'px"></i></div><div><span class="k">Now</span><b>'+usd(now,true)+'</b><i class="'+(now>=avg?'up':'')+'" style="height:'+h(now)+'px"></i></div></div>';})():'')+'</div>'; };
   $('dbFund').innerHTML=box('VTI',+S.shVTI||0)+box('VXUS',+S.shVXUS||0);
@@ -2578,16 +2581,29 @@ function dcaGoal(){
   const tbl=two?'<div class="dgt c3"><span></span><span class="h">Current / day</span><span class="h">'+h2+' / day</span>'+
     F2.map(f=>'<span class="f">'+f+'</span><span>'+usd(now[f])+'</span>'+cell(f,to[f])).join('')+
     '<span class="f t">Total</span><span class="t">'+usd(nT)+'</span><span class="t up">'+usd(to.VTI+to.VXUS)+'</span></div>'+
-    '<div class="dgsp">Going in: '+usd(nT*MD)+' → <b>'+usd((to.VTI+to.VXUS)*MD)+'</b>/mo · '+usd(nT*YD)+' → <b>'+usd((to.VTI+to.VXUS)*YD)+'</b>/yr</div>'
+    '<div class="dgsp">Per month: '+usd(nT*MD)+' → <b>'+usd((to.VTI+to.VXUS)*MD)+'</b> · Per year: '+usd(nT*YD)+' → <b>'+usd((to.VTI+to.VXUS)*YD)+'</b></div>'
     :'<div class="dgt c4"><span></span><span class="h">Daily</span><span class="h">Monthly</span><span class="h">Yearly</span>'+
     F2.map(f=>'<span class="f">'+f+'</span><span>'+usd(now[f])+'</span><span>'+usd(now[f]*MD)+'</span><span>'+usd(now[f]*YD)+'</span>').join('')+
     '<span class="f t">Total</span><span class="t">'+usd(nT)+'</span><span class="t">'+usd(nT*MD)+'</span><span class="t">'+usd(nT*YD)+'</span></div>';
+  // Need-vs-you meter: the total daily buy that reaches the goal in 90% of simulated markets, against what Robinhood buys now.
+  // Ahead stays ahead (the extra is a cushion; the app never suggests cutting). Behind shows the gap; Auto-Set fills it in.
+  const need90=reached||!P?null:P.need, gap=need90==null?0:nT-need90, scale=need90?Math.max(nT,need90)*1.08:1;
+  const meter=need90==null?(reached||!P?'':'<div class="dgm"><div class="dgml">Goal out of reach at any daily amount. Try a later age.</div></div>'):
+    '<div class="dgm"><div class="dgml"><span>Need <b>'+usd(need90)+'/day</b> for '+Math.round(PLAN_P*100)+'%</span><span class="'+(gap>=0?'ok':'bad')+'">'+(gap>=0?'✓ '+usd(gap)+'/day ahead':usd(-gap)+'/day short')+'</span></div>'+
+    '<div class="dgbar"><i style="width:'+(nT/scale*100).toFixed(1)+'%" class="'+(gap>=0?'ok':'bad')+'"></i><em style="left:'+(need90/scale*100).toFixed(1)+'%"></em></div></div>';
+  const autoBtn=reached||!P||mode!=='ok'?'':'<button type="button" class="btn ghost dgauto" id="dgAuto">'+(dcaGoal.busy?'Checking…':'Auto-Set for '+Math.round(PLAN_P*100)+'%')+'</button>';
+  const autoMsg=dcaGoal.msg&&mode==='ok'?'<div class="dgsp">'+dcaGoal.msg+'</div>':'';
   const title=reached?'✓ Goal Reached':mode==='chg'?'Change Daily Buys':mode==='wait'?'⏳ Updating':mode==='chk'?'Check Robinhood':'✓ On Track';
   el.parentNode.className='dplan '+(mode==='chg'||mode==='chk'?'low':mode==='wait'?'wait':'ok');
-  el.innerHTML='<div class="dgtop"><div class="dgbig">'+title+'</div>'+pc+'</div>'+tbl+
+  el.innerHTML='<div class="dgtop"><div class="dgbig">'+title+'</div>'+pc+'</div><div class="dgh">Going In</div>'+tbl+meter+autoBtn+autoMsg+
     (why?'<div class="dgsp">'+why+'</div>':'')+btns+'<div class="dgsub dgrow"><span>Goal: '+goalBtn+'</span>'+(mode==='wait'?'':'<span class="nb">Next buy '+nbS+'</span>')+'</div>'+
     '<div class="dgf" id="dgForm" hidden><label><span>Goal</span><input type="text" inputmode="decimal" id="dgAmt" value="'+usd(S.goal)+'"></label><label><span>By age</span><input type="text" inputmode="numeric" id="dgAge" value="'+S.goalAge+'"></label><button type="button" class="btn" id="dgSave">Save</button></div>';
   el.querySelectorAll('[data-al]').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{await fetch('/api/alerts/'+b.dataset.al+'/'+b.dataset.act,{method:'POST'});}catch(e){} await loadAlerts(true); dcaGoal(); dipAlert(); });
+  if($('dgAuto'))$('dgAuto').onclick=async()=>{ dcaGoal.busy=true; dcaGoal.msg=''; dcaGoal();
+    for(const k in GD)delete GD[k]; await new Promise(r=>setTimeout(r,30)); const p=planDCA();
+    if(p&&p.raise){ S.plan={VTI:p.VTI,VXUS:p.VXUS,p:Math.round(PLAN_P*100),at:new Date().toISOString().slice(0,10)}; save(); try{await loadAlerts(true);}catch(e){} }
+    else if(p) dcaGoal.msg='✓ Checked just now: your buys already cover a '+Math.round(PLAN_P*100)+'% chance. Keep them; the extra is your cushion for a bad market.';
+    dcaGoal.busy=false; dcaGoal(); };
   $('dgEdit').onclick=()=>{const f=$('dgForm'); f.hidden=!f.hidden; if(!f.hidden)$('dgAmt').focus();};
   $('dgSave').onclick=()=>{const g=parseAmt($('dgAmt').value), a=Math.round(parse($('dgAge').value)); if(g>=1000)S.goal=Math.round(g); if(a)S.goalAge=Math.min(75,Math.max(Math.ceil(ageNow()+.1),a));
     try{$('gAmt').value=usd(S.goal);$('gAge').value=S.goalAge;}catch(e){} save(); render(true); setTimeout(()=>{dcaGoal();syncPlan();},30);};
@@ -2609,7 +2625,7 @@ function dcaBuys(){
   const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}), m=today.slice(0,7), y=today.slice(0,4), d30=new Date(Date.now()-30*864e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
   const tile=(k,v)=>'<div><span class="k">'+k+'</span><span class="v">'+usd(v)+'</span></div>';
   const I=dcaFunds.inv, tm=I('VTI').m+I('VXUS').m, ty=I('VTI').y+I('VXUS').y;
-  $('dbSum').innerHTML=tile('Total This Month',tm)+tile('Total 12 Months',ty);
+  $('dbSum').innerHTML=tile('Last 30 Days',tm)+tile('Last 12 Months',ty);
   const fd=v=>new Date(v+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
   // One row per buy day (VTI and VXUS together); the last week shows, older days fold away.
   const byDay=[]; buys.forEach(b=>{let r=byDay[byDay.length-1]; if(!r||r.d!==b.d){r={d:b.d,l:[],t:0,pend:false};byDay.push(r);} r.l.push(b); r.t+=+b.a||0; if(!(+b.p>0))r.pend=true;});
