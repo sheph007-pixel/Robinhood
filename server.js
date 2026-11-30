@@ -574,9 +574,55 @@ const VAULT_MAX = 30 * 1024 * 1024;
 const VAULT_INLINE = /^(application\/pdf|image\/(jpeg|png|gif|webp|heic|heif)|text\/plain)$/;
 function readVault() { try { const v = JSON.parse(fs.readFileSync(vaultFile(), 'utf8')); return { files: v.files || [], na: v.na || [] }; } catch (e) { return { files: [], na: [] }; } }
 function writeVault(v) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(vaultFile() + '.tmp', JSON.stringify(v), { mode: 0o600 }); fs.renameSync(vaultFile() + '.tmp', vaultFile()); }
+// "Download everything": one zip (stored, no compression; scans and PDFs are already compressed), in folders by group.
+const VAULT_LABELS = {
+  will: '1 Estate Plan/Will', trust: '1 Estate Plan/Revocable living trust', trustfund: '1 Estate Plan/Trust funding records', poa: '1 Estate Plan/Financial power of attorney',
+  hcpoa: '1 Estate Plan/Healthcare power of attorney', directive: '1 Estate Plan/Living will', hipaa: '1 Estate Plan/HIPAA release', letter: '1 Estate Plan/Letter of instruction',
+  benef: '2 Beneficiaries & Insurance/Beneficiary designations', life: '2 Beneficiaries & Insurance/Life insurance', disab: '2 Beneficiaries & Insurance/Disability insurance', prop: '2 Beneficiaries & Insurance/Home auto umbrella',
+  accts: '3 Accounts & Property/Accounts & statements', deeds: '3 Accounts & Property/Real estate deeds', debts: '3 Accounts & Property/Mortgage & loans', titles: '3 Accounts & Property/Vehicle titles', biz: '3 Accounts & Property/Business ownership',
+  tax: '4 Taxes/Tax returns', gift: '4 Taxes/Gift tax returns', ss: '4 Taxes/Social Security statement',
+  ids: '5 Identity & Family/IDs & passports', birth: '5 Identity & Family/Birth certificates & SS cards', marriage: '5 Identity & Family/Marriage & divorce',
+};
+const VAULT_PEOPLE = [['executor', 'Executor'], ['trustee', 'Successor trustee'], ['guardian', 'Guardian for kids'], ['fpoa', 'Financial POA agent'], ['hpoa', 'Healthcare agent'],
+  ['attorney', 'Estate attorney'], ['cpa', 'CPA / tax preparer'], ['advisor', 'Financial advisor'], ['insurance', 'Insurance agent']];
+const CRC_T = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
+function crc32(buf) { let c = -1; for (let i = 0; i < buf.length; i++) c = CRC_T[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+async function vaultZip(res) {
+  const v = readVault(), team = (readState() || {}).team || {}, used = new Set(), central = [];
+  let off = 0;
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const day = d.toISOString().slice(0, 10);
+  res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="Wealth Vault ${day}.zip"`, 'Cache-Control': 'private, no-store' });
+  const write = b => new Promise(r => { off += b.length; res.write(b) ? r() : res.once('drain', r); });
+  const add = async (name, data) => {
+    let n = name, i = 2; while (used.has(n.toLowerCase())) { const m = name.match(/^(.*?)(\.[^./]*)?$/); n = `${m[1]} (${i++})${m[2] || ''}`; } used.add(n.toLowerCase());
+    const nb = Buffer.from(n, 'utf8'), crc = crc32(data), h = Buffer.alloc(30);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x0800, 6); h.writeUInt16LE(0, 8); h.writeUInt16LE(dosT, 10); h.writeUInt16LE(dosD, 12);
+    h.writeUInt32LE(crc, 14); h.writeUInt32LE(data.length, 18); h.writeUInt32LE(data.length, 22); h.writeUInt16LE(nb.length, 26); h.writeUInt16LE(0, 28);
+    central.push({ nb, crc, size: data.length, at: off });
+    await write(h); await write(nb); await write(data);
+  };
+  const people = VAULT_PEOPLE.map(([k, l]) => `${l}: ${team[k] || '-'}`).join('\r\n');
+  await add('Key People.txt', Buffer.from(`Key People (as of ${day})\r\n\r\n${people}\r\n`, 'utf8'));
+  for (const f of v.files) {
+    let data; try { data = await fs.promises.readFile(path.join(VAULT_DIR, f.id)); } catch (e) { continue; }
+    await add(`${VAULT_LABELS[f.slot] || 'Other'}/${f.name}`, data);
+  }
+  const cdAt = off;
+  for (const c of central) {
+    const h = Buffer.alloc(46);
+    h.writeUInt32LE(0x02014b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(20, 6); h.writeUInt16LE(0x0800, 8); h.writeUInt16LE(0, 10); h.writeUInt16LE(dosT, 12); h.writeUInt16LE(dosD, 14);
+    h.writeUInt32LE(c.crc, 16); h.writeUInt32LE(c.size, 20); h.writeUInt32LE(c.size, 24); h.writeUInt16LE(c.nb.length, 28); h.writeUInt32LE(c.at, 42);
+    await write(h); await write(c.nb);
+  }
+  const e = Buffer.alloc(22);
+  e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(central.length, 8); e.writeUInt16LE(central.length, 10); e.writeUInt32LE(off - cdAt, 12); e.writeUInt32LE(cdAt, 16);
+  await write(e); res.end();
+}
 async function handleVault(req, res, url) {
   const p = url.pathname.split('/').slice(3);
   if (!p.length && req.method === 'GET') return json(res, 200, readVault());
+  if (p[0] === 'zip' && req.method === 'GET') return vaultZip(res).catch(() => res.destroy());
   if (p[0] === 'upload' && req.method === 'POST') {
     const slot = String(url.searchParams.get('slot') || '');
     if (!/^[a-z0-9-]{1,40}$/.test(slot)) return json(res, 400, { error: 'bad slot' });
