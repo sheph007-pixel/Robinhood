@@ -566,6 +566,74 @@ async function handleState(req, res) {
 }
 
 
+// ---- Vault: estate & wealth documents (will, trust, policies, deeds, taxes...). Files live on the volume,
+// one or more per slot; vault.json keeps the list and which slots are marked "doesn't apply". ----
+const VAULT_DIR = path.join(DATA_DIR, 'vault');
+const vaultFile = () => path.join(DATA_DIR, 'vault.json');
+const VAULT_MAX = 30 * 1024 * 1024;
+const VAULT_INLINE = /^(application\/pdf|image\/(jpeg|png|gif|webp|heic|heif)|text\/plain)$/;
+function readVault() { try { const v = JSON.parse(fs.readFileSync(vaultFile(), 'utf8')); return { files: v.files || [], na: v.na || [] }; } catch (e) { return { files: [], na: [] }; } }
+function writeVault(v) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(vaultFile() + '.tmp', JSON.stringify(v), { mode: 0o600 }); fs.renameSync(vaultFile() + '.tmp', vaultFile()); }
+async function handleVault(req, res, url) {
+  const p = url.pathname.split('/').slice(3);
+  if (!p.length && req.method === 'GET') return json(res, 200, readVault());
+  if (p[0] === 'upload' && req.method === 'POST') {
+    const slot = String(url.searchParams.get('slot') || '');
+    if (!/^[a-z0-9-]{1,40}$/.test(slot)) return json(res, 400, { error: 'bad slot' });
+    const name = String(url.searchParams.get('name') || 'document').replace(/[\u0000-\u001f\/\\]/g, '').slice(0, 160) || 'document';
+    const type = String(req.headers['content-type'] || 'application/octet-stream').split(';')[0].trim().toLowerCase().slice(0, 100);
+    const id = crypto.randomBytes(12).toString('hex');
+    fs.mkdirSync(VAULT_DIR, { recursive: true, mode: 0o700 });
+    const dest = path.join(VAULT_DIR, id), tmp = dest + '.part';
+    const out = fs.createWriteStream(tmp, { mode: 0o600 });
+    let size = 0, failed = false;
+    const fail = (code, msg) => { if (failed) return; failed = true; out.destroy(); fs.rm(tmp, { force: true }, () => {}); json(res, code, { error: msg }); };
+    req.on('data', c => { size += c.length; if (size > VAULT_MAX) { fail(413, 'File is over 30 MB.'); req.destroy(); } });
+    req.on('error', () => fail(400, 'Upload failed.'));
+    out.on('error', () => fail(500, 'Could not save the file.'));
+    out.on('finish', () => {
+      if (failed) return;
+      if (!size) { fs.rm(tmp, { force: true }, () => {}); return json(res, 400, { error: 'Empty file.' }); }
+      fs.renameSync(tmp, dest);
+      const v = readVault(), f = { id, slot, name, type, size, at: new Date().toISOString() };
+      v.files.push(f); v.na = v.na.filter(s => s !== slot); writeVault(v);
+      json(res, 200, f);
+    });
+    req.pipe(out);
+    return;
+  }
+  if (p[0] === 'na' && req.method === 'POST') {
+    let b; try { b = JSON.parse(await readBody(req, 1024)); } catch (e) { return json(res, 400, { error: 'bad data' }); }
+    const slot = String(b.slot || ''); if (!/^[a-z0-9-]{1,40}$/.test(slot)) return json(res, 400, { error: 'bad slot' });
+    const v = readVault(); v.na = v.na.filter(s => s !== slot); if (b.on) v.na.push(slot); writeVault(v);
+    return json(res, 200, v);
+  }
+  if (p[0] === 'file' && /^[0-9a-f]{24}$/.test(p[1] || '')) {
+    const v = readVault(), f = v.files.find(x => x.id === p[1]);
+    if (!f) return json(res, 404, { error: 'not found' });
+    if (req.method === 'DELETE') {
+      v.files = v.files.filter(x => x.id !== f.id); writeVault(v);
+      fs.rm(path.join(VAULT_DIR, f.id), { force: true }, () => {});
+      return json(res, 200, v);
+    }
+    if (req.method === 'GET') {
+      const fp = path.join(VAULT_DIR, f.id);
+      fs.stat(fp, (err, st) => {
+        if (err) return json(res, 404, { error: 'not found' });
+        const inline = VAULT_INLINE.test(f.type) && url.searchParams.get('dl') !== '1';
+        res.writeHead(200, {
+          'Content-Type': inline ? f.type : 'application/octet-stream', 'Content-Length': st.size,
+          'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+          'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+        });
+        fs.createReadStream(fp).pipe(res);
+      });
+      return;
+    }
+  }
+  json(res, 405, { error: 'method' });
+}
+
 const rh = require('./rh')(DATA_DIR);
 const lookthrough = require('./lookthrough')(rh, fs, path.join(DATA_DIR, 'lookthrough.json'));
 // ---------- Markets: AI daily brief (cached; at most a few generations per day) ----------
@@ -811,7 +879,7 @@ http.createServer(async (req, res) => {
       await rh.finishAuth(code, state);
       try { await serverSync(); } catch (e) { console.error('first sync failed', e.message); }
       res.writeHead(302, { Location: '/?rh=connected' }); return res.end();
-    } catch (e) { res.writeHead(400, { 'Content-Type': 'text/html' }); return res.end('<p style="font-family:sans-serif">Robinhood connection failed: ' + String(e.message).replace(/[<>&]/g, '') + '</p><p><a href="/">Back to Hood Investing</a></p>'); }
+    } catch (e) { res.writeHead(400, { 'Content-Type': 'text/html' }); return res.end('<p style="font-family:sans-serif">Robinhood connection failed: ' + String(e.message).replace(/[<>&]/g, '') + '</p><p><a href="/">Back to Wealth Management</a></p>'); }
   }
   if (url.pathname === '/api/rh/finish' && req.method === 'POST') {
     try {
@@ -860,6 +928,7 @@ http.createServer(async (req, res) => {
     return;
   }
   if (url.pathname === '/api/state') return handleState(req, res);
+  if (url.pathname === '/api/vault' || url.pathname.startsWith('/api/vault/')) return handleVault(req, res, url);
   if (url.pathname === '/api/rh-sync') return handleRhSync(req, res);
   if (url.pathname === '/api/chat' && req.method === 'POST') return handleChat(req, res);
   if (url.pathname.startsWith('/api/chats')) return handleChats(req, res, url);
@@ -877,7 +946,7 @@ http.createServer(async (req, res) => {
     catch (e) { return json(res, 400, { error: 'bad request' }); }
   }
   if (url.pathname === '/api/push/test' && req.method === 'POST') {
-    const n = await notify('Hood Investing', 'Notifications are on. Buy Alerts will show up here.', '/?tab=alerts', 'test'); return json(res, 200, { sent: n });
+    const n = await notify('Wealth Management', 'Notifications are on. Buy Alerts will show up here.', '/?tab=alerts', 'test'); return json(res, 200, { sent: n });
   }
   if (url.pathname === '/api/alerts' && req.method === 'GET') {
     let x = null; try { x = await spxSnapshot(); } catch (e) { /* show alerts without the S&P line */ }
