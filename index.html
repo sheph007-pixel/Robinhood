@@ -1352,7 +1352,7 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
     <div class="head"><h2>Estate &amp; Wealth Vault</h2><span class="small muted num" id="vCount"></span></div>
     <div class="pbar"><div id="vBar" style="width:0"></div></div>
     <p class="small" id="vErr" style="color:var(--down)" hidden></p>
-    <a class="btn vzip" id="vZip" href="/api/vault/zip" download>Download everything</a>
+    <a class="btn vzip" id="vZip" href="/api/vault/zip" download>Download Everything</a>
   </section>
   <div id="vGroups"></div>
   <section class="card">
@@ -1903,17 +1903,17 @@ async function loadBrief(force){
 const VGROUPS=[
   ['Estate Plan',[
     ['will','Will','Who gets what, who\'s in charge (your executor), and guardians for minor kids.'],
-    ['trust','Living trust','Keeps your estate out of probate and private. Include proof your accounts and home are titled in the trust.'],
-    ['poa','Financial power of attorney','Who handles your money if you can\'t.'],
-    ['hcpoa','Healthcare directive','Who makes medical decisions for you, and your wishes for end-of-life care. Include the HIPAA release.']]],
+    ['trust','Living Trust','Keeps your estate out of probate and private. Include proof your accounts and home are titled in the trust.'],
+    ['poa','Financial Power of Attorney','Who handles your money if you can\'t.'],
+    ['hcpoa','Healthcare Directive','Who makes medical decisions for you, and your wishes for end-of-life care. Include the HIPAA release.']]],
   ['Finances',[
-    ['benef','Beneficiary designations','For every retirement account, brokerage account and life policy. These override your will.'],
-    ['life','Insurance policies','Life, disability, home and umbrella. The summary page is enough.'],
-    ['accts','Accounts & assets list','Every account and property you own, and what you owe, with a recent statement for each.']]]];
+    ['benef','Beneficiary Designations','For every retirement account, brokerage account and life policy. These override your will.'],
+    ['life','Insurance Policies','Life, disability, home and umbrella. The summary page is enough.'],
+    ['accts','Accounts & Assets List','Every account and property you own, and what you owe, with a recent statement for each.']]]];
 // Files from the earlier, longer checklist go into the slot that now covers them.
 const VALIAS={trustfund:'trust',directive:'hcpoa',hipaa:'hcpoa',disab:'life',prop:'life',deeds:'accts',debts:'accts',titles:'accts',biz:'accts'};
 const vSlotOf=f=>VALIAS[f.slot]||f.slot;
-const VTEAM=[['executor','Executor'],['hpoa','Healthcare agent'],['guardian','Guardian for kids'],['attorney','Estate attorney'],['cpa','CPA'],['advisor','Financial advisor']];
+const VTEAM=[['executor','Executor'],['hpoa','Healthcare Agent'],['guardian','Guardian for Kids'],['attorney','Estate Attorney'],['cpa','CPA'],['advisor','Financial Advisor']];
 let VAULT=null, vSlot=null;
 const vSize=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const vDate=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
@@ -1929,9 +1929,9 @@ function vRender(){
   $('vGroups').innerHTML=VGROUPS.map(([g,slots])=>'<section class="card vgroup"><div class="head"><h2>'+esc(g)+'</h2></div>'+slots.map(([id,t,h])=>{
     total++; const fs=V.files.filter(f=>vSlotOf(f)===id), na=id==='trust'&&V.na.includes(id); if(fs.length||na)done++;
     return '<div class="vrow'+(na?' na':'')+'" data-slot="'+id+'"><span class="vchk'+(fs.length?' ok':na?' na':'')+'" aria-hidden="true"></span><div class="vbody"><span class="vt">'+esc(t)+'</span>'+
-      (na?'<span class="vh">Doesn\'t apply</span><button type="button" class="vna" data-na="0">Undo</button>':
+      (na?'<span class="vh">Doesn\'t Apply</span><button type="button" class="vna" data-na="0">Undo</button>':
        fs.length?'<div class="vfiles">'+fs.map(f=>'<div class="vf"><a href="/api/vault/file/'+f.id+'" target="_blank" rel="noopener">'+esc(f.name)+'</a><span class="muted num">'+vDate(f.at)+' · '+vSize(f.size)+'</span><button type="button" class="vx" data-del="'+f.id+'" aria-label="Delete '+esc(f.name)+'">✕</button></div>').join('')+'</div>':
-       '<span class="vh">'+esc(h)+'</span>'+(id==='trust'?'<button type="button" class="vna" data-na="1">Doesn\'t apply</button>':''))+
+       '<span class="vh">'+esc(h)+'</span>'+(id==='trust'?'<button type="button" class="vna" data-na="1">Doesn\'t Apply</button>':''))+
       '</div>'+(na?'':'<button type="button" class="vadd'+(fs.length?' more':'')+'" data-add>'+(fs.length?'+ Add':'Upload')+'</button>')+'</div>';}).join('')+'</section>').join('');
   const known=new Set(VGROUPS.flatMap(g=>g[1].map(x=>x[0]))), other=V.files.filter(f=>!known.has(vSlotOf(f)));
   if(other.length)$('vGroups').insertAdjacentHTML('beforeend','<section class="card vgroup"><div class="head"><h2>Other Files</h2></div><div class="vrow"><span class="vchk ok" aria-hidden="true"></span><div class="vbody"><div class="vfiles">'+other.map(f=>'<div class="vf"><a href="/api/vault/file/'+f.id+'" target="_blank" rel="noopener">'+esc(f.name)+'</a><span class="muted num">'+vDate(f.at)+' · '+vSize(f.size)+'</span><button type="button" class="vx" data-del="'+f.id+'" aria-label="Delete '+esc(f.name)+'">✕</button></div>').join('')+'</div></div></div></section>');
