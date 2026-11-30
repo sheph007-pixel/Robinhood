@@ -1909,10 +1909,9 @@ const VGROUPS=[
   ['Finances',[
     ['benef','Beneficiary designations','For every retirement account, brokerage account and life policy. These override your will.'],
     ['life','Insurance policies','Life, disability, home and umbrella. The summary page is enough.'],
-    ['accts','Accounts & assets list','Every account and property you own, and what you owe, with a recent statement for each.'],
-    ['tax','Tax returns','The last 3 years.']]]];
+    ['accts','Accounts & assets list','Every account and property you own, and what you owe, with a recent statement for each.']]]];
 // Files from the earlier, longer checklist go into the slot that now covers them.
-const VALIAS={trustfund:'trust',directive:'hcpoa',hipaa:'hcpoa',disab:'life',prop:'life',deeds:'accts',debts:'accts',titles:'accts',biz:'accts',gift:'tax'};
+const VALIAS={trustfund:'trust',directive:'hcpoa',hipaa:'hcpoa',disab:'life',prop:'life',deeds:'accts',debts:'accts',titles:'accts',biz:'accts'};
 const vSlotOf=f=>VALIAS[f.slot]||f.slot;
 const VTEAM=[['executor','Executor'],['hpoa','Healthcare agent'],['guardian','Guardian for kids'],['attorney','Estate attorney'],['cpa','CPA'],['advisor','Financial advisor']];
 let VAULT=null, vSlot=null;
