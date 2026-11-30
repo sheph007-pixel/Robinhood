@@ -1079,32 +1079,43 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
   .card:has(> #mkVTI) > .mk{border-bottom:0}
 }
 /* Vault */
-.vgroup h2{font-size:18px}
-.vrow{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
-.vgroup .head + .vrow{border-top:0}
-.vchk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:1px;display:flex;align-items:center;justify-content:center}
-.vchk.ok{background:var(--g);border-color:var(--g)}
+.vwrap{display:flex;flex-direction:column;gap:10px;padding:20px 0 32px}
+.vtop{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.vcount{font-size:15px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.vlab{margin:18px 0 0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.vlist{background:var(--soft);border-radius:14px;overflow:hidden}
+.vitem + .vitem,.vp + .vp{border-top:1px solid var(--line)}
+.vrow{display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:var(--ink);background:none;border:0;padding:14px 16px;cursor:pointer;text-align:left}
+.vchk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--ink2);opacity:.6;display:flex;align-items:center;justify-content:center}
+.vchk.ok{background:var(--g);border-color:var(--g);opacity:1}
 .vchk.ok::after{content:"";width:6px;height:11px;border:solid #000;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
 .vchk.na{border-style:dashed}
-.vbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.vt{font-size:16px;font-weight:600}
-.vrow.na .vt{color:var(--ink2)}
-.vh{font-size:13px;color:var(--ink2);line-height:1.4}
-.vfiles{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.vt{flex:1;min-width:0;font-size:16px;font-weight:600}
+.vst{flex:none;font-size:14px;color:var(--ink2)}
+.vst.ok{color:var(--gt);font-weight:600}
+.vchev{flex:none;width:16px;height:16px;fill:none;stroke:var(--ink2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.vitem.open .vchev{transform:rotate(90deg)}
+.vdet{display:none;flex-direction:column;gap:10px;padding:0 16px 16px 50px}
+.vitem.open .vdet{display:flex}
+.vh{font-size:14px;color:var(--ink2);line-height:1.45;margin:0}
+.vfiles{display:flex;flex-direction:column;gap:6px}
 .vf{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
 .vf a{color:var(--gt);font-weight:600;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .vf .muted{flex:none;font-size:13px}
 .vx{flex:none;font:inherit;font-size:13px;color:var(--ink2);background:none;border:0;padding:2px 4px;cursor:pointer;margin-left:auto}
-.vna{align-self:flex-start;font:inherit;font-size:13px;color:var(--ink2);background:none;border:0;padding:4px 0 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
-.vadd{flex:none;font:inherit;font-size:14px;font-weight:700;color:#000;background:var(--g);border:0;border-radius:99px;padding:7px 14px;cursor:pointer;width:auto}
-.vadd.more{background:var(--soft);color:var(--ink)}
+.vact{display:flex;align-items:center;gap:16px}
+.vadd{font:inherit;font-size:14px;font-weight:700;color:#000;background:var(--g);border:0;border-radius:99px;padding:8px 16px;cursor:pointer;width:auto}
 .vadd:disabled{opacity:.5}
-.vzip{display:block;text-align:center;text-decoration:none;align-self:flex-start;margin-top:4px}
+.vna{font:inherit;font-size:14px;color:var(--ink2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.vp{display:flex;align-items:center;gap:12px;padding:4px 16px;min-height:50px}
+.vp span{flex:none;width:42%;font-size:15px;font-weight:600}
+.vp input[type=text]{flex:1;min-width:0;max-width:none;font-size:16px;color:var(--ink);background:none;border:0;border-radius:0;padding:10px 0;text-align:right}
+.vp input[type=text],.vp input[type=text]:hover,.vp input[type=text]:focus{background:none!important;border:0!important;box-shadow:none!important;outline:none}
+.vp:focus-within{background:color-mix(in srgb,var(--g) 8%,transparent)}
+.vp input::placeholder{color:var(--ink2);opacity:.7}
+.vzip{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;font-size:15px;font-weight:700;color:var(--ink);background:var(--soft);border-radius:99px;padding:13px 18px;text-decoration:none}
+.vzip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .vzip[hidden]{display:none}
-.vteam{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.vteam label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--ink2);min-width:0}
-.vteam input[type=text]{font-size:16px;font-weight:500;color:var(--ink);padding:10px 12px;width:100%;max-width:none;text-align:left}
-@media (max-width:640px){.vteam{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1348,17 +1359,14 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
   </div>
 
   <div id="tab-vault" class="panel" hidden>
-  <section class="card vhead">
-    <div class="head"><h2>Estate &amp; Wealth Vault</h2><span class="small muted num" id="vCount"></span></div>
+  <section class="vwrap">
+    <div class="vtop"><h2>Estate &amp; Wealth Vault</h2><span class="vcount num" id="vCount"></span></div>
     <div class="pbar"><div id="vBar" style="width:0"></div></div>
     <p class="small" id="vErr" style="color:var(--down)" hidden></p>
-    <a class="btn vzip" id="vZip" href="/api/vault/zip" download>Download Everything</a>
-  </section>
-  <div id="vGroups"></div>
-  <section class="card">
-    <div class="head"><h2>Key People</h2></div>
-    <p class="small muted">Who steps in, and who's on your team. Name and phone is enough.</p>
-    <div class="vteam" id="vTeam"></div>
+    <div id="vGroups"></div>
+    <h3 class="vlab">Key People</h3>
+    <div class="vlist" id="vTeam"></div>
+    <a class="vzip" id="vZip" href="/api/vault/zip" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download Everything</a>
   </section>
   <input type="file" id="vFile" hidden accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx,.txt">
   </div>
@@ -1924,27 +1932,31 @@ async function vaultLoad(){
   catch(e){ if(!VAULT)VAULT={files:[],na:[]}; vErr(e===401?'Unlock the app to see your vault.':'Couldn\'t load your vault. Pull to refresh to try again.'); }
   vRender();
 }
+const VOPEN=new Set();
+const vFileRow=f=>'<div class="vf"><a href="/api/vault/file/'+f.id+'" target="_blank" rel="noopener">'+esc(f.name)+'</a><span class="muted num">'+vDate(f.at)+'</span><button type="button" class="vx" data-del="'+f.id+'" aria-label="Delete '+esc(f.name)+'">✕</button></div>';
+const vChev='<svg class="vchev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 function vRender(){
   const V=VAULT||{files:[],na:[]}; let done=0, total=0;
-  $('vGroups').innerHTML=VGROUPS.map(([g,slots])=>'<section class="card vgroup"><div class="head"><h2>'+esc(g)+'</h2></div>'+slots.map(([id,t,h])=>{
-    total++; const fs=V.files.filter(f=>vSlotOf(f)===id), na=id==='trust'&&V.na.includes(id); if(fs.length||na)done++;
-    return '<div class="vrow'+(na?' na':'')+'" data-slot="'+id+'"><span class="vchk'+(fs.length?' ok':na?' na':'')+'" aria-hidden="true"></span><div class="vbody"><span class="vt">'+esc(t)+'</span>'+
-      (na?'<span class="vh">Doesn\'t Apply</span><button type="button" class="vna" data-na="0">Undo</button>':
-       fs.length?'<div class="vfiles">'+fs.map(f=>'<div class="vf"><a href="/api/vault/file/'+f.id+'" target="_blank" rel="noopener">'+esc(f.name)+'</a><span class="muted num">'+vDate(f.at)+' · '+vSize(f.size)+'</span><button type="button" class="vx" data-del="'+f.id+'" aria-label="Delete '+esc(f.name)+'">✕</button></div>').join('')+'</div>':
-       '<span class="vh">'+esc(h)+'</span>'+(id==='trust'?'<button type="button" class="vna" data-na="1">Doesn\'t Apply</button>':''))+
-      '</div>'+(na?'':'<button type="button" class="vadd'+(fs.length?' more':'')+'" data-add>'+(fs.length?'+ Add':'Upload')+'</button>')+'</div>';}).join('')+'</section>').join('');
   const known=new Set(VGROUPS.flatMap(g=>g[1].map(x=>x[0]))), other=V.files.filter(f=>!known.has(vSlotOf(f)));
-  if(other.length)$('vGroups').insertAdjacentHTML('beforeend','<section class="card vgroup"><div class="head"><h2>Other Files</h2></div><div class="vrow"><span class="vchk ok" aria-hidden="true"></span><div class="vbody"><div class="vfiles">'+other.map(f=>'<div class="vf"><a href="/api/vault/file/'+f.id+'" target="_blank" rel="noopener">'+esc(f.name)+'</a><span class="muted num">'+vDate(f.at)+' · '+vSize(f.size)+'</span><button type="button" class="vx" data-del="'+f.id+'" aria-label="Delete '+esc(f.name)+'">✕</button></div>').join('')+'</div></div></div></section>');
+  $('vGroups').innerHTML=VGROUPS.map(([g,slots])=>'<h3 class="vlab">'+esc(g)+'</h3><div class="vlist">'+slots.map(([id,t,h])=>{
+    total++; const fs=V.files.filter(f=>vSlotOf(f)===id), na=id==='trust'&&V.na.includes(id); if(fs.length||na)done++;
+    const st=fs.length?'<span class="vst ok">'+fs.length+(fs.length>1?' files':' file')+'</span>':'<span class="vst">'+(na?'Not Needed':'Needed')+'</span>';
+    return '<div class="vitem'+(VOPEN.has(id)?' open':'')+'" data-slot="'+id+'"><button type="button" class="vrow" data-tog aria-expanded="'+VOPEN.has(id)+'"><span class="vchk'+(fs.length?' ok':na?' na':'')+'" aria-hidden="true"></span><span class="vt">'+esc(t)+'</span>'+st+vChev+'</button>'+
+      '<div class="vdet"><p class="vh">'+esc(h)+'</p>'+(fs.length?'<div class="vfiles">'+fs.map(vFileRow).join('')+'</div>':'')+
+      '<div class="vact">'+(na?'':'<button type="button" class="vadd" data-add>'+(fs.length?'Add Another':'Upload')+'</button>')+
+      (id==='trust'&&!fs.length?'<button type="button" class="vna" data-na="'+(na?0:1)+'">'+(na?'Undo Not Needed':'Doesn\'t Apply')+'</button>':'')+'</div></div></div>';}).join('')+'</div>').join('')+
+    (other.length?'<h3 class="vlab">Other Files</h3><div class="vlist"><div class="vitem open"><div class="vdet" style="padding:14px 16px">'+'<div class="vfiles">'+other.map(vFileRow).join('')+'</div></div></div></div>':'');
   $('vZip').hidden=!V.files.length;
   $('vCount').textContent=done+' of '+total+' done'; $('vBar').style.width=(total?done/total*100:0)+'%';
 }
 function vTeam(){
   const box=$('vTeam'), T=S.team||{}; if(box.contains(document.activeElement))return;
-  box.innerHTML=VTEAM.map(([k,l])=>'<label>'+esc(l)+'<input type="text" data-k="'+k+'" value="'+esc(T[k]||'')+'" placeholder="Name, phone" autocomplete="off"></label>').join('');
+  box.innerHTML=VTEAM.map(([k,l])=>'<label class="vp"><span>'+esc(l)+'</span><input type="text" data-k="'+k+'" value="'+esc(T[k]||'')+'" placeholder="Name, phone" autocomplete="off"></label>').join('');
 }
 { let tm=null; $('vTeam').addEventListener('input',e=>{const i=e.target.closest('input[data-k]'); if(!i)return; S.team=Object.assign({},S.team,{[i.dataset.k]:i.value.slice(0,200)}); clearTimeout(tm); tm=setTimeout(save,600);}); }
 $('vGroups').addEventListener('click',async e=>{
-  const row=e.target.closest('.vrow'); if(!row)return; const slot=row.dataset.slot;
+  const del0=e.target.closest('[data-del]'), row=e.target.closest('.vitem'); if(!row&&!del0)return; const slot=row&&row.dataset.slot;
+  if(e.target.closest('[data-tog]')){ VOPEN.has(slot)?VOPEN.delete(slot):VOPEN.add(slot); row.classList.toggle('open',VOPEN.has(slot)); e.target.closest('[data-tog]').setAttribute('aria-expanded',String(VOPEN.has(slot))); return; }
   if(e.target.closest('[data-add]')){vSlot=slot; $('vFile').value=''; $('vFile').click(); return;}
   const na=e.target.closest('[data-na]');
   if(na){ try{const r=await fetch('/api/vault/na',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot,on:na.dataset.na==='1'})}); if(!r.ok)throw 0; VAULT=await r.json(); vErr(''); vRender();}catch(x){vErr('Couldn\'t save that. Try again.');} return; }
@@ -1955,7 +1967,7 @@ $('vGroups').addEventListener('click',async e=>{
 $('vFile').addEventListener('change',async()=>{
   const f=$('vFile').files[0], slot=vSlot; if(!f||!slot)return;
   if(f.size>30*1048576){vErr('"'+f.name+'" is over 30 MB. Try a smaller scan or PDF.');return;}
-  const b=document.querySelector('.vrow[data-slot="'+slot+'"] [data-add]'); if(b){b.disabled=true;b.textContent='Uploading…';}
+  const b=document.querySelector('.vitem[data-slot="'+slot+'"] [data-add]'); if(b){b.disabled=true;b.textContent='Uploading…';}
   try{const r=await fetch('/api/vault/upload?slot='+encodeURIComponent(slot)+'&name='+encodeURIComponent(f.name),{method:'POST',headers:{'Content-Type':f.type||'application/octet-stream'},body:f});
     const j=await r.json().catch(()=>({})); if(!r.ok)throw j.error||'Upload failed.';
     VAULT.files.push(j); VAULT.na=VAULT.na.filter(s=>s!==slot); vErr(''); }
