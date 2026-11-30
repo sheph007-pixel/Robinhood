@@ -576,15 +576,11 @@ function readVault() { try { const v = JSON.parse(fs.readFileSync(vaultFile(), '
 function writeVault(v) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(vaultFile() + '.tmp', JSON.stringify(v), { mode: 0o600 }); fs.renameSync(vaultFile() + '.tmp', vaultFile()); }
 // "Download everything": one zip (stored, no compression; scans and PDFs are already compressed), in folders by group.
 const VAULT_LABELS = {
-  will: '1 Estate Plan/Will', trust: '1 Estate Plan/Revocable living trust', trustfund: '1 Estate Plan/Trust funding records', poa: '1 Estate Plan/Financial power of attorney',
-  hcpoa: '1 Estate Plan/Healthcare power of attorney', directive: '1 Estate Plan/Living will', hipaa: '1 Estate Plan/HIPAA release', letter: '1 Estate Plan/Letter of instruction',
-  benef: '2 Beneficiaries & Insurance/Beneficiary designations', life: '2 Beneficiaries & Insurance/Life insurance', disab: '2 Beneficiaries & Insurance/Disability insurance', prop: '2 Beneficiaries & Insurance/Home auto umbrella',
-  accts: '3 Accounts & Property/Accounts & statements', deeds: '3 Accounts & Property/Real estate deeds', debts: '3 Accounts & Property/Mortgage & loans', titles: '3 Accounts & Property/Vehicle titles', biz: '3 Accounts & Property/Business ownership',
-  tax: '4 Taxes/Tax returns', gift: '4 Taxes/Gift tax returns', ss: '4 Taxes/Social Security statement',
-  ids: '5 Identity & Family/IDs & passports', birth: '5 Identity & Family/Birth certificates & SS cards', marriage: '5 Identity & Family/Marriage & divorce',
+  will: '1 Estate Plan/Will', trust: '1 Estate Plan/Living trust', poa: '1 Estate Plan/Financial power of attorney', hcpoa: '1 Estate Plan/Healthcare directive',
+  benef: '2 Finances/Beneficiary designations', life: '2 Finances/Insurance policies', accts: '2 Finances/Accounts & assets', tax: '2 Finances/Tax returns',
 };
-const VAULT_PEOPLE = [['executor', 'Executor'], ['trustee', 'Successor trustee'], ['guardian', 'Guardian for kids'], ['fpoa', 'Financial POA agent'], ['hpoa', 'Healthcare agent'],
-  ['attorney', 'Estate attorney'], ['cpa', 'CPA / tax preparer'], ['advisor', 'Financial advisor'], ['insurance', 'Insurance agent']];
+const VAULT_ALIAS = { trustfund: 'trust', directive: 'hcpoa', hipaa: 'hcpoa', disab: 'life', prop: 'life', deeds: 'accts', debts: 'accts', titles: 'accts', biz: 'accts', gift: 'tax' };
+const VAULT_PEOPLE = [['executor', 'Executor'], ['hpoa', 'Healthcare agent'], ['guardian', 'Guardian for kids'], ['attorney', 'Estate attorney'], ['cpa', 'CPA'], ['advisor', 'Financial advisor']];
 const CRC_T = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
 function crc32(buf) { let c = -1; for (let i = 0; i < buf.length; i++) c = CRC_T[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
 async function vaultZip(res) {
@@ -606,7 +602,7 @@ async function vaultZip(res) {
   await add('Key People.txt', Buffer.from(`Key People (as of ${day})\r\n\r\n${people}\r\n`, 'utf8'));
   for (const f of v.files) {
     let data; try { data = await fs.promises.readFile(path.join(VAULT_DIR, f.id)); } catch (e) { continue; }
-    await add(`${VAULT_LABELS[f.slot] || 'Other'}/${f.name}`, data);
+    await add(`${VAULT_LABELS[VAULT_ALIAS[f.slot] || f.slot] || '3 Other'}/${f.name}`, data);
   }
   const cdAt = off;
   for (const c of central) {

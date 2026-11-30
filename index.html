@@ -1902,35 +1902,19 @@ async function loadBrief(force){
 // ---------- Vault tab: estate & wealth documents in one place ----------
 const VGROUPS=[
   ['Estate Plan',[
-    ['will','Will','Who gets what, your executor, and guardians for minor kids.'],
-    ['trust','Revocable living trust','Keeps assets out of probate and private. Include any amendments.'],
-    ['trustfund','Trust funding records','Proof accounts and the home are titled in the trust\'s name. An unfunded trust doesn\'t do its job.'],
+    ['will','Will','Who gets what, who\'s in charge (your executor), and guardians for minor kids.'],
+    ['trust','Living trust','Keeps your estate out of probate and private. Include proof your accounts and home are titled in the trust.'],
     ['poa','Financial power of attorney','Who handles your money if you can\'t.'],
-    ['hcpoa','Healthcare power of attorney','Who makes medical decisions if you can\'t.'],
-    ['directive','Living will / advance directive','Your wishes for end-of-life care.'],
-    ['hipaa','HIPAA release','Lets your agents talk to your doctors.'],
-    ['letter','Letter of instruction','Plain-English guide for your family: where everything is, final wishes, how to get into your accounts and devices.']]],
-  ['Beneficiaries & Insurance',[
-    ['benef','Beneficiary designations','Every 401(k), IRA, HSA, brokerage (TOD) and policy. These override your will, so keep them current.'],
-    ['life','Life insurance policies','Policy, amount and beneficiaries.'],
-    ['disab','Disability insurance','Through work or your own policy.'],
-    ['prop','Home, auto & umbrella policies','The declarations pages are enough.']]],
-  ['Accounts & Property',[
-    ['accts','Account list & latest statements','Every bank, brokerage, retirement and HSA account.'],
-    ['deeds','Real estate deeds','For each property you own.'],
-    ['debts','Mortgage & loans','Mortgage, car loans, credit lines.'],
-    ['titles','Vehicle titles','Cars, boats, anything with a title.'],
-    ['biz','Business ownership','Operating agreement, buy-sell agreement, ownership records.']]],
-  ['Taxes',[
-    ['tax','Tax returns (last 3 years)','Federal and state.'],
-    ['gift','Gift tax returns (Form 709)','Only if you\'ve given more than the yearly limit to someone.'],
-    ['ss','Social Security statement','Download it from ssa.gov.']]],
-  ['Identity & Family',[
-    ['ids','IDs & passports','Front and back.'],
-    ['birth','Birth certificates & Social Security cards','Yours and your family\'s.'],
-    ['marriage','Marriage certificate, prenup or divorce decree','Whichever apply.']]]];
-const VTEAM=[['executor','Executor'],['trustee','Successor trustee'],['guardian','Guardian for kids'],['fpoa','Financial POA agent'],['hpoa','Healthcare agent'],
-  ['attorney','Estate attorney'],['cpa','CPA / tax preparer'],['advisor','Financial advisor'],['insurance','Insurance agent']];
+    ['hcpoa','Healthcare directive','Who makes medical decisions for you, and your wishes for end-of-life care. Include the HIPAA release.']]],
+  ['Finances',[
+    ['benef','Beneficiary designations','For every retirement account, brokerage account and life policy. These override your will.'],
+    ['life','Insurance policies','Life, disability, home and umbrella. The summary page is enough.'],
+    ['accts','Accounts & assets list','Every account and property you own, and what you owe, with a recent statement for each.'],
+    ['tax','Tax returns','The last 3 years.']]]];
+// Files from the earlier, longer checklist go into the slot that now covers them.
+const VALIAS={trustfund:'trust',directive:'hcpoa',hipaa:'hcpoa',disab:'life',prop:'life',deeds:'accts',debts:'accts',titles:'accts',biz:'accts',gift:'tax'};
+const vSlotOf=f=>VALIAS[f.slot]||f.slot;
+const VTEAM=[['executor','Executor'],['hpoa','Healthcare agent'],['guardian','Guardian for kids'],['attorney','Estate attorney'],['cpa','CPA'],['advisor','Financial advisor']];
 let VAULT=null, vSlot=null;
 const vSize=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const vDate=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
@@ -1944,12 +1928,14 @@ async function vaultLoad(){
 function vRender(){
   const V=VAULT||{files:[],na:[]}; let done=0, total=0;
   $('vGroups').innerHTML=VGROUPS.map(([g,slots])=>'<section class="card vgroup"><div class="head"><h2>'+esc(g)+'</h2></div>'+slots.map(([id,t,h])=>{
-    total++; const fs=V.files.filter(f=>f.slot===id), na=V.na.includes(id); if(fs.length||na)done++;
+    total++; const fs=V.files.filter(f=>vSlotOf(f)===id), na=id==='trust'&&V.na.includes(id); if(fs.length||na)done++;
     return '<div class="vrow'+(na?' na':'')+'" data-slot="'+id+'"><span class="vchk'+(fs.length?' ok':na?' na':'')+'" aria-hidden="true"></span><div class="vbody"><span class="vt">'+esc(t)+'</span>'+
       (na?'<span class="vh">Doesn\'t apply</span><button type="button" class="vna" data-na="0">Undo</button>':
        fs.length?'<div class="vfiles">'+fs.map(f=>'<div class="vf"><a href="/api/vault/file/'+f.id+'" target="_blank" rel="noopener">'+esc(f.name)+'</a><span class="muted num">'+vDate(f.at)+' · '+vSize(f.size)+'</span><button type="button" class="vx" data-del="'+f.id+'" aria-label="Delete '+esc(f.name)+'">✕</button></div>').join('')+'</div>':
-       '<span class="vh">'+esc(h)+'</span><button type="button" class="vna" data-na="1">Doesn\'t apply</button>')+
+       '<span class="vh">'+esc(h)+'</span>'+(id==='trust'?'<button type="button" class="vna" data-na="1">Doesn\'t apply</button>':''))+
       '</div>'+(na?'':'<button type="button" class="vadd'+(fs.length?' more':'')+'" data-add>'+(fs.length?'+ Add':'Upload')+'</button>')+'</div>';}).join('')+'</section>').join('');
+  const known=new Set(VGROUPS.flatMap(g=>g[1].map(x=>x[0]))), other=V.files.filter(f=>!known.has(vSlotOf(f)));
+  if(other.length)$('vGroups').insertAdjacentHTML('beforeend','<section class="card vgroup"><div class="head"><h2>Other Files</h2></div><div class="vrow"><span class="vchk ok" aria-hidden="true"></span><div class="vbody"><div class="vfiles">'+other.map(f=>'<div class="vf"><a href="/api/vault/file/'+f.id+'" target="_blank" rel="noopener">'+esc(f.name)+'</a><span class="muted num">'+vDate(f.at)+' · '+vSize(f.size)+'</span><button type="button" class="vx" data-del="'+f.id+'" aria-label="Delete '+esc(f.name)+'">✕</button></div>').join('')+'</div></div></div></section>');
   $('vZip').hidden=!V.files.length;
   $('vCount').textContent=done+' of '+total+' done'; $('vBar').style.width=(total?done/total*100:0)+'%';
 }
