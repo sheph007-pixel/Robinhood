@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Hood Investing">
+<meta name="apple-mobile-web-app-title" content="Wealth Management">
 <link rel="manifest" href="/manifest.webmanifest?v=2">
 <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png?v=2">
-<title>Hood Investing</title>
+<title>Wealth Management</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{
@@ -1078,12 +1078,37 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
   .card:has(> #mkVTI) > .head{grid-column:1/-1}
   .card:has(> #mkVTI) > .mk{border-bottom:0}
 }
+/* Vault */
+.vgroup h2{font-size:18px}
+.vrow{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
+.vgroup .head + .vrow{border-top:0}
+.vchk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:1px;display:flex;align-items:center;justify-content:center}
+.vchk.ok{background:var(--g);border-color:var(--g)}
+.vchk.ok::after{content:"";width:6px;height:11px;border:solid #000;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.vchk.na{border-style:dashed}
+.vbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vt{font-size:16px;font-weight:600}
+.vrow.na .vt{color:var(--ink2)}
+.vh{font-size:13px;color:var(--ink2);line-height:1.4}
+.vfiles{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.vf{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
+.vf a{color:var(--gt);font-weight:600;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.vf .muted{flex:none;font-size:13px}
+.vx{flex:none;font:inherit;font-size:13px;color:var(--ink2);background:none;border:0;padding:2px 4px;cursor:pointer;margin-left:auto}
+.vna{align-self:flex-start;font:inherit;font-size:13px;color:var(--ink2);background:none;border:0;padding:4px 0 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.vadd{flex:none;font:inherit;font-size:14px;font-weight:700;color:#000;background:var(--g);border:0;border-radius:99px;padding:7px 14px;cursor:pointer;width:auto}
+.vadd.more{background:var(--soft);color:var(--ink)}
+.vadd:disabled{opacity:.5}
+.vteam{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vteam label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--ink2);min-width:0}
+.vteam input[type=text]{font-size:16px;font-weight:500;color:var(--ink);padding:10px 12px;width:100%;max-width:none;text-align:left}
+@media (max-width:640px){.vteam{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div id="lock" class="lock" hidden>
   <form id="pinForm" class="lockbox">
-    <h2>Hood Investing</h2>
+    <h2>Wealth Management</h2>
     <input type="password" id="pin" inputmode="numeric" autocomplete="current-password" aria-label="PIN">
     <p class="small" id="pinErr" style="color:var(--down)"></p>
     <button class="btn" type="submit">Unlock</button>
@@ -1106,13 +1131,14 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
 <main>
 
   <nav class="tabs" role="tablist">
-    <span class="brand">Hood Investing</span>
+    <span class="brand">Wealth Management</span>
     <button role="tab" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
     <button role="tab" data-tab="hold" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Net Worth</span></button>
     <button role="tab" data-tab="port"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 2.5A9 9 0 0 1 21.5 9H15z"/></svg><span>Holdings</span></button>
     <button role="tab" data-tab="mkt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span>Markets</span></button>
     <button role="tab" data-tab="alerts" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Buy</span></button>
     <button role="tab" data-tab="dca2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg><span>DCA</span><i class="nbadge" id="alBadge" hidden></i></button>
+    <button role="tab" data-tab="vault"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 14l2 2 4-4"/></svg><span>Vault</span></button>
     <button role="tab" data-tab="ai" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg><span>Ask AI</span></button>
   </nav>
 
@@ -1317,6 +1343,22 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
     <h3 class="dsec">Bought So Far</h3>
     <div class="dcafund num" id="dbFund"></div>
   </section>
+  </div>
+
+  <div id="tab-vault" class="panel" hidden>
+  <section class="card vhead">
+    <div class="head"><h2>Estate &amp; Wealth Vault</h2><span class="small muted num" id="vCount"></span></div>
+    <p class="small muted">Everything an estate attorney, CPA or wealth manager asks for, in one place. Add a file to each slot, or mark it "Doesn't apply". Review every 3–5 years and after a marriage, divorce, birth, move or big change in wealth.</p>
+    <div class="pbar"><div id="vBar" style="width:0"></div></div>
+    <p class="small" id="vErr" style="color:var(--down)" hidden></p>
+  </section>
+  <div id="vGroups"></div>
+  <section class="card">
+    <div class="head"><h2>Key People</h2></div>
+    <p class="small muted">Who steps in, and who's on your team. Name and phone is enough.</p>
+    <div class="vteam" id="vTeam"></div>
+  </section>
+  <input type="file" id="vFile" hidden accept="application/pdf,image/*,.doc,.docx,.xls,.xlsx,.txt">
   </div>
 
   <div id="vm" class="vm" hidden data-s="listening" role="dialog" aria-label="Voice mode">
@@ -1843,7 +1885,7 @@ function scroller(){return phoneScroll()?document.querySelector('main'):null;}
 function scrollTop0(){const m=scroller(); if(m)m.scrollTop=0; else window.scrollTo(0,0);}
 function scrollPos(){const m=scroller(); return m?m.scrollTop:window.scrollY;}
 function showTab(t){if(t==='alerts')t='dca2';const changed=S.tab!==t;S.tab=t;try{localStorage.setItem('portfolio-v1',JSON.stringify(S));}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===t)));
-  $('tab-home').hidden=t!=='home'; $('tab-hold').hidden=t!=='hold'; $('tab-mkt').hidden=t!=='mkt'; $('tab-port').hidden=t!=='port'; if(t==='port')portfolio(); $('tab-alerts').hidden=t!=='alerts'; $('tab-ai').hidden=t!=='ai';  $('tab-dca2').hidden=t!=='dca2'; if(t==='dca2')dcaBuys();  document.body.classList.toggle('on-ai',t==='ai'); if(t==='ai')aiShow(); if(t==='mkt'){if(changed)S.mr='max';markets();} if(t==='hold')nwLoad(false); if(t==='home')draw(); if(changed)scrollTop0();}
+  $('tab-home').hidden=t!=='home'; $('tab-hold').hidden=t!=='hold'; $('tab-mkt').hidden=t!=='mkt'; $('tab-port').hidden=t!=='port'; if(t==='port')portfolio(); $('tab-alerts').hidden=t!=='alerts'; $('tab-ai').hidden=t!=='ai';  $('tab-dca2').hidden=t!=='dca2'; if(t==='dca2')dcaBuys(); $('tab-vault').hidden=t!=='vault'; if(t==='vault')vaultLoad();  document.body.classList.toggle('on-ai',t==='ai'); if(t==='ai')aiShow(); if(t==='mkt'){if(changed)S.mr='max';markets();} if(t==='hold')nwLoad(false); if(t==='home')draw(); if(changed)scrollTop0();}
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 const HC={};
 let BRIEF=null, briefAt=0;
@@ -1855,6 +1897,83 @@ async function loadBrief(force){
     const d=new Date(BRIEF.at); $('brAt').textContent=(BRIEF.phase==='close'?'After the close · ':BRIEF.phase==='open'?'Midday · ':'')+d.toLocaleString('en-US',{weekday:'short',hour:'numeric',minute:'2-digit'});}
   catch(e){ if(!BRIEF)$('brBody').innerHTML='<span class="muted">'+(e===503?'Ask AI isn\'t set up, so the brief is unavailable.':'Today\'s brief isn\'t available right now. Try again later.')+'</span>'; }
 }
+// ---------- Vault tab: estate & wealth documents in one place ----------
+const VGROUPS=[
+  ['Estate Plan',[
+    ['will','Will','Who gets what, your executor, and guardians for minor kids.'],
+    ['trust','Revocable living trust','Keeps assets out of probate and private. Include any amendments.'],
+    ['trustfund','Trust funding records','Proof accounts and the home are titled in the trust\'s name. An unfunded trust doesn\'t do its job.'],
+    ['poa','Financial power of attorney','Who handles your money if you can\'t.'],
+    ['hcpoa','Healthcare power of attorney','Who makes medical decisions if you can\'t.'],
+    ['directive','Living will / advance directive','Your wishes for end-of-life care.'],
+    ['hipaa','HIPAA release','Lets your agents talk to your doctors.'],
+    ['letter','Letter of instruction','Plain-English guide for your family: where everything is, final wishes, how to get into your accounts and devices.']]],
+  ['Beneficiaries & Insurance',[
+    ['benef','Beneficiary designations','Every 401(k), IRA, HSA, brokerage (TOD) and policy. These override your will, so keep them current.'],
+    ['life','Life insurance policies','Policy, amount and beneficiaries.'],
+    ['disab','Disability insurance','Through work or your own policy.'],
+    ['prop','Home, auto & umbrella policies','The declarations pages are enough.']]],
+  ['Accounts & Property',[
+    ['accts','Account list & latest statements','Every bank, brokerage, retirement and HSA account.'],
+    ['deeds','Real estate deeds','For each property you own.'],
+    ['debts','Mortgage & loans','Mortgage, car loans, credit lines.'],
+    ['titles','Vehicle titles','Cars, boats, anything with a title.'],
+    ['biz','Business ownership','Operating agreement, buy-sell agreement, ownership records.']]],
+  ['Taxes',[
+    ['tax','Tax returns (last 3 years)','Federal and state.'],
+    ['gift','Gift tax returns (Form 709)','Only if you\'ve given more than the yearly limit to someone.'],
+    ['ss','Social Security statement','Download it from ssa.gov.']]],
+  ['Identity & Family',[
+    ['ids','IDs & passports','Front and back.'],
+    ['birth','Birth certificates & Social Security cards','Yours and your family\'s.'],
+    ['marriage','Marriage certificate, prenup or divorce decree','Whichever apply.']]]];
+const VTEAM=[['executor','Executor'],['trustee','Successor trustee'],['guardian','Guardian for kids'],['fpoa','Financial POA agent'],['hpoa','Healthcare agent'],
+  ['attorney','Estate attorney'],['cpa','CPA / tax preparer'],['advisor','Financial advisor'],['insurance','Insurance agent']];
+let VAULT=null, vSlot=null;
+const vSize=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const vDate=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+function vErr(m){const e=$('vErr'); e.textContent=m||''; e.hidden=!m;}
+async function vaultLoad(){
+  vTeam();
+  try{const r=await fetch('/api/vault',{cache:'no-store'}); if(!r.ok)throw r.status; VAULT=await r.json(); vErr('');}
+  catch(e){ if(!VAULT)VAULT={files:[],na:[]}; vErr(e===401?'Unlock the app to see your vault.':'Couldn\'t load your vault. Pull to refresh to try again.'); }
+  vRender();
+}
+function vRender(){
+  const V=VAULT||{files:[],na:[]}; let done=0, total=0;
+  $('vGroups').innerHTML=VGROUPS.map(([g,slots])=>'<section class="card vgroup"><div class="head"><h2>'+esc(g)+'</h2></div>'+slots.map(([id,t,h])=>{
+    total++; const fs=V.files.filter(f=>f.slot===id), na=V.na.includes(id); if(fs.length||na)done++;
+    return '<div class="vrow'+(na?' na':'')+'" data-slot="'+id+'"><span class="vchk'+(fs.length?' ok':na?' na':'')+'" aria-hidden="true"></span><div class="vbody"><span class="vt">'+esc(t)+'</span>'+
+      (na?'<span class="vh">Doesn\'t apply</span><button type="button" class="vna" data-na="0">Undo</button>':
+       fs.length?'<div class="vfiles">'+fs.map(f=>'<div class="vf"><a href="/api/vault/file/'+f.id+'" target="_blank" rel="noopener">'+esc(f.name)+'</a><span class="muted num">'+vDate(f.at)+' · '+vSize(f.size)+'</span><button type="button" class="vx" data-del="'+f.id+'" aria-label="Delete '+esc(f.name)+'">✕</button></div>').join('')+'</div>':
+       '<span class="vh">'+esc(h)+'</span><button type="button" class="vna" data-na="1">Doesn\'t apply</button>')+
+      '</div>'+(na?'':'<button type="button" class="vadd'+(fs.length?' more':'')+'" data-add>'+(fs.length?'+ Add':'Upload')+'</button>')+'</div>';}).join('')+'</section>').join('');
+  $('vCount').textContent=done+' of '+total+' done'; $('vBar').style.width=(total?done/total*100:0)+'%';
+}
+function vTeam(){
+  const box=$('vTeam'), T=S.team||{}; if(box.contains(document.activeElement))return;
+  box.innerHTML=VTEAM.map(([k,l])=>'<label>'+esc(l)+'<input type="text" data-k="'+k+'" value="'+esc(T[k]||'')+'" placeholder="Name, phone" autocomplete="off"></label>').join('');
+}
+{ let tm=null; $('vTeam').addEventListener('input',e=>{const i=e.target.closest('input[data-k]'); if(!i)return; S.team=Object.assign({},S.team,{[i.dataset.k]:i.value.slice(0,200)}); clearTimeout(tm); tm=setTimeout(save,600);}); }
+$('vGroups').addEventListener('click',async e=>{
+  const row=e.target.closest('.vrow'); if(!row)return; const slot=row.dataset.slot;
+  if(e.target.closest('[data-add]')){vSlot=slot; $('vFile').value=''; $('vFile').click(); return;}
+  const na=e.target.closest('[data-na]');
+  if(na){ try{const r=await fetch('/api/vault/na',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot,on:na.dataset.na==='1'})}); if(!r.ok)throw 0; VAULT=await r.json(); vErr(''); vRender();}catch(x){vErr('Couldn\'t save that. Try again.');} return; }
+  const del=e.target.closest('[data-del]');
+  if(del){ const f=(VAULT.files||[]).find(x=>x.id===del.dataset.del); if(!f||!confirm('Delete "'+f.name+'" from your vault?'))return;
+    try{const r=await fetch('/api/vault/file/'+f.id,{method:'DELETE'}); if(!r.ok)throw 0; VAULT=await r.json(); vErr(''); vRender();}catch(x){vErr('Couldn\'t delete that. Try again.');} }
+});
+$('vFile').addEventListener('change',async()=>{
+  const f=$('vFile').files[0], slot=vSlot; if(!f||!slot)return;
+  if(f.size>30*1048576){vErr('"'+f.name+'" is over 30 MB. Try a smaller scan or PDF.');return;}
+  const b=document.querySelector('.vrow[data-slot="'+slot+'"] [data-add]'); if(b){b.disabled=true;b.textContent='Uploading…';}
+  try{const r=await fetch('/api/vault/upload?slot='+encodeURIComponent(slot)+'&name='+encodeURIComponent(f.name),{method:'POST',headers:{'Content-Type':f.type||'application/octet-stream'},body:f});
+    const j=await r.json().catch(()=>({})); if(!r.ok)throw j.error||'Upload failed.';
+    VAULT.files.push(j); VAULT.na=VAULT.na.filter(s=>s!==slot); vErr(''); }
+  catch(x){vErr(typeof x==='string'?x:'Upload failed. Try again.');}
+  vRender();
+});
 // ---------- Holdings tab: what you own, and what's inside the funds ----------
 let LT=null, ltAt=0;
 const CNAME=(()=>{let dn=null;try{dn=new Intl.DisplayNames(['en'],{type:'region'});}catch(e){} return c=>{try{return (dn&&dn.of(c))||c;}catch(e){return c;}};})();
@@ -2408,7 +2527,7 @@ function dcaRender(){
     '<p class="muted small">Worked out from the buys your recurring investments placed in Robinhood, and included in all projections. A change you make in Robinhood shows here after the next market day\u2019s buy (or missing buy).</p>';
   $('dcaRecent').innerHTML='<div class="dcalist num">'+(rh.recent||[]).slice(0,14).map(o=>'<div><span>'+d(o.date)+'</span><span><b>'+o.symbol+'</b></span><span>'+usd(o.amount)+'</span><span class="muted">'+(o.price?'@ '+usd(o.price,true):'')+'</span></div>').join('')+'</div>';
 }
-showTab(S.tab==='money'||S.tab==='invest'?'alerts':S.tab==='dca'?'dca2':['mkt','port','alerts','dca2'].includes(S.tab)?S.tab:'home');
+showTab(S.tab==='money'||S.tab==='invest'?'alerts':S.tab==='dca'?'dca2':['mkt','port','alerts','dca2','vault'].includes(S.tab)?S.tab:'home');
 render(false); draw(); loadQuotes();
 // Prices refresh after the open (9:30 ET) and the close (4:00 ET), or by hand.
 let lastQ=Date.now();
@@ -2589,7 +2708,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   window.addEventListener('touchstart',e=>{if(scrollPos()<=0&&!$('lock').offsetParent&&e.touches.length===1){y0=e.touches[0].clientY;dy=0;}else y0=null;},{passive:true});
   window.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>0){ptr.style.transition='none';ptr.style.transform='translateY('+(Math.min(dy,120)*.6-60)+'px)';T.textContent=dy>80?'Release to refresh':'Pull to refresh';}},{passive:true});
   window.addEventListener('touchend',async()=>{if(y0==null)return;y0=null;ptr.style.transition='';
-    if(dy>80){ptr.style.transform='translateY(0)';T.textContent='Refreshing…';await Promise.all([loadQuotes(),rhSync().then(()=>synced?pull():null)]);T.textContent='Updated';setTimeout(()=>ptr.style.transform='translateY(-60px)',700);}
+    if(dy>80){ptr.style.transform='translateY(0)';T.textContent='Refreshing…';await Promise.all([loadQuotes(),rhSync().then(()=>synced?pull():null),S.tab==='vault'?vaultLoad():null]);T.textContent='Updated';setTimeout(()=>ptr.style.transform='translateY(-60px)',700);}
     else ptr.style.transform='translateY(-60px)';});})();
 })();
 </script>
