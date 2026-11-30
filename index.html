@@ -1099,6 +1099,8 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
 .vadd{flex:none;font:inherit;font-size:14px;font-weight:700;color:#000;background:var(--g);border:0;border-radius:99px;padding:7px 14px;cursor:pointer;width:auto}
 .vadd.more{background:var(--soft);color:var(--ink)}
 .vadd:disabled{opacity:.5}
+.vzip{display:block;text-align:center;text-decoration:none;align-self:flex-start;margin-top:4px}
+.vzip[hidden]{display:none}
 .vteam{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .vteam label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--ink2);min-width:0}
 .vteam input[type=text]{font-size:16px;font-weight:500;color:var(--ink);padding:10px 12px;width:100%;max-width:none;text-align:left}
@@ -1348,9 +1350,9 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
   <div id="tab-vault" class="panel" hidden>
   <section class="card vhead">
     <div class="head"><h2>Estate &amp; Wealth Vault</h2><span class="small muted num" id="vCount"></span></div>
-    <p class="small muted">Everything an estate attorney, CPA or wealth manager asks for, in one place. Add a file to each slot, or mark it "Doesn't apply". Review every 3–5 years and after a marriage, divorce, birth, move or big change in wealth.</p>
     <div class="pbar"><div id="vBar" style="width:0"></div></div>
     <p class="small" id="vErr" style="color:var(--down)" hidden></p>
+    <a class="btn vzip" id="vZip" href="/api/vault/zip" download>Download everything</a>
   </section>
   <div id="vGroups"></div>
   <section class="card">
@@ -1948,6 +1950,7 @@ function vRender(){
        fs.length?'<div class="vfiles">'+fs.map(f=>'<div class="vf"><a href="/api/vault/file/'+f.id+'" target="_blank" rel="noopener">'+esc(f.name)+'</a><span class="muted num">'+vDate(f.at)+' · '+vSize(f.size)+'</span><button type="button" class="vx" data-del="'+f.id+'" aria-label="Delete '+esc(f.name)+'">✕</button></div>').join('')+'</div>':
        '<span class="vh">'+esc(h)+'</span><button type="button" class="vna" data-na="1">Doesn\'t apply</button>')+
       '</div>'+(na?'':'<button type="button" class="vadd'+(fs.length?' more':'')+'" data-add>'+(fs.length?'+ Add':'Upload')+'</button>')+'</div>';}).join('')+'</section>').join('');
+  $('vZip').hidden=!V.files.length;
   $('vCount').textContent=done+' of '+total+' done'; $('vBar').style.width=(total?done/total*100:0)+'%';
 }
 function vTeam(){
