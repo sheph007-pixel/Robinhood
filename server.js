@@ -576,11 +576,11 @@ function readVault() { try { const v = JSON.parse(fs.readFileSync(vaultFile(), '
 function writeVault(v) { fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(vaultFile() + '.tmp', JSON.stringify(v), { mode: 0o600 }); fs.renameSync(vaultFile() + '.tmp', vaultFile()); }
 // "Download everything": one zip (stored, no compression; scans and PDFs are already compressed), in folders by group.
 const VAULT_LABELS = {
-  will: '1 Estate Plan/Will', trust: '1 Estate Plan/Living trust', poa: '1 Estate Plan/Financial power of attorney', hcpoa: '1 Estate Plan/Healthcare directive',
-  benef: '2 Finances/Beneficiary designations', life: '2 Finances/Insurance policies', accts: '2 Finances/Accounts & assets',
+  will: '1 Estate Plan/Will', trust: '1 Estate Plan/Living Trust', poa: '1 Estate Plan/Financial Power of Attorney', hcpoa: '1 Estate Plan/Healthcare Directive',
+  benef: '2 Finances/Beneficiary Designations', life: '2 Finances/Insurance Policies', accts: '2 Finances/Accounts & Assets',
 };
 const VAULT_ALIAS = { trustfund: 'trust', directive: 'hcpoa', hipaa: 'hcpoa', disab: 'life', prop: 'life', deeds: 'accts', debts: 'accts', titles: 'accts', biz: 'accts' };
-const VAULT_PEOPLE = [['executor', 'Executor'], ['hpoa', 'Healthcare agent'], ['guardian', 'Guardian for kids'], ['attorney', 'Estate attorney'], ['cpa', 'CPA'], ['advisor', 'Financial advisor']];
+const VAULT_PEOPLE = [['executor', 'Executor'], ['hpoa', 'Healthcare Agent'], ['guardian', 'Guardian for Kids'], ['attorney', 'Estate Attorney'], ['cpa', 'CPA'], ['advisor', 'Financial Advisor']];
 const CRC_T = (() => { const t = new Int32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
 function crc32(buf) { let c = -1; for (let i = 0; i < buf.length; i++) c = CRC_T[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
 async function vaultZip(res) {
