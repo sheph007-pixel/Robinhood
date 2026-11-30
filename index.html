@@ -1081,23 +1081,25 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
 /* Vault */
 .vwrap{display:flex;flex-direction:column;gap:10px;padding:20px 0 32px}
 .vtop{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.vcount{font-size:15px;font-weight:600;color:var(--ink2);white-space:nowrap}
-.vlab{margin:18px 0 0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
-.vlist{background:var(--soft);border-radius:14px;overflow:hidden}
-.vitem + .vitem,.vp + .vp{border-top:1px solid var(--line)}
+.vcount{font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap}
+.vwrap .pbar{height:8px;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.vlab{margin:22px 0 0;font-size:18px;font-weight:700;color:var(--ink)}
+.vlist{background:color-mix(in srgb,var(--ink) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:14px;overflow:hidden}
+.vitem + .vitem,.vp + .vp{border-top:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
 .vrow{display:flex;align-items:center;gap:12px;width:100%;font:inherit;color:var(--ink);background:none;border:0;padding:14px 16px;cursor:pointer;text-align:left}
-.vchk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--ink2);opacity:.6;display:flex;align-items:center;justify-content:center}
+.vchk{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--ink2);display:flex;align-items:center;justify-content:center}
 .vchk.ok{background:var(--g);border-color:var(--g);opacity:1}
 .vchk.ok::after{content:"";width:6px;height:11px;border:solid #000;border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
 .vchk.na{border-style:dashed}
 .vt{flex:1;min-width:0;font-size:16px;font-weight:600}
-.vst{flex:none;font-size:14px;color:var(--ink2)}
-.vst.ok{color:var(--gt);font-weight:600}
-.vchev{flex:none;width:16px;height:16px;fill:none;stroke:var(--ink2);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.vst{flex:none;font-size:13px;font-weight:700;color:var(--down);background:color-mix(in srgb,var(--down) 16%,transparent);border-radius:99px;padding:3px 10px}
+.vst.ok{color:var(--gt);background:color-mix(in srgb,var(--g) 16%,transparent)}
+.vst.na{color:var(--ink2);background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.vchev{flex:none;width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 .vitem.open .vchev{transform:rotate(90deg)}
 .vdet{display:none;flex-direction:column;gap:10px;padding:0 16px 16px 50px}
 .vitem.open .vdet{display:flex}
-.vh{font-size:14px;color:var(--ink2);line-height:1.45;margin:0}
+.vh{font-size:15px;color:var(--ink);opacity:.8;line-height:1.45;margin:0}
 .vfiles{display:flex;flex-direction:column;gap:6px}
 .vf{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
 .vf a{color:var(--gt);font-weight:600;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -1108,12 +1110,12 @@ h2{font-size:26px;font-weight:500;letter-spacing:-.015em}
 .vadd:disabled{opacity:.5}
 .vna{font:inherit;font-size:14px;color:var(--ink2);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .vp{display:flex;align-items:center;gap:12px;padding:4px 16px;min-height:50px}
-.vp span{flex:none;width:42%;font-size:15px;font-weight:600}
+.vp span{flex:none;white-space:nowrap;font-size:16px;font-weight:600}
 .vp input[type=text]{flex:1;min-width:0;max-width:none;font-size:16px;color:var(--ink);background:none;border:0;border-radius:0;padding:10px 0;text-align:right}
 .vp input[type=text],.vp input[type=text]:hover,.vp input[type=text]:focus{background:none!important;border:0!important;box-shadow:none!important;outline:none}
 .vp:focus-within{background:color-mix(in srgb,var(--g) 8%,transparent)}
-.vp input::placeholder{color:var(--ink2);opacity:.7}
-.vzip{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;font-size:15px;font-weight:700;color:var(--ink);background:var(--soft);border-radius:99px;padding:13px 18px;text-decoration:none}
+.vp input::placeholder{color:var(--ink2);opacity:1}
+.vzip{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;font-size:16px;font-weight:700;color:#000;background:var(--g);border-radius:99px;padding:14px 18px;text-decoration:none}
 .vzip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .vzip[hidden]{display:none}
 </style>
@@ -1940,13 +1942,12 @@ function vRender(){
   const known=new Set(VGROUPS.flatMap(g=>g[1].map(x=>x[0]))), other=V.files.filter(f=>!known.has(vSlotOf(f)));
   $('vGroups').innerHTML=VGROUPS.map(([g,slots])=>'<h3 class="vlab">'+esc(g)+'</h3><div class="vlist">'+slots.map(([id,t,h])=>{
     total++; const fs=V.files.filter(f=>vSlotOf(f)===id), na=id==='trust'&&V.na.includes(id); if(fs.length||na)done++;
-    const st=fs.length?'<span class="vst ok">'+fs.length+(fs.length>1?' files':' file')+'</span>':'<span class="vst">'+(na?'Not Needed':'Needed')+'</span>';
+    const st=fs.length?'<span class="vst ok">'+fs.length+(fs.length>1?' files':' file')+'</span>':'<span class="vst'+(na?' na':'')+'">'+(na?'Not Needed':'Needed')+'</span>';
     return '<div class="vitem'+(VOPEN.has(id)?' open':'')+'" data-slot="'+id+'"><button type="button" class="vrow" data-tog aria-expanded="'+VOPEN.has(id)+'"><span class="vchk'+(fs.length?' ok':na?' na':'')+'" aria-hidden="true"></span><span class="vt">'+esc(t)+'</span>'+st+vChev+'</button>'+
       '<div class="vdet"><p class="vh">'+esc(h)+'</p>'+(fs.length?'<div class="vfiles">'+fs.map(vFileRow).join('')+'</div>':'')+
       '<div class="vact">'+(na?'':'<button type="button" class="vadd" data-add>'+(fs.length?'Add Another':'Upload')+'</button>')+
       (id==='trust'&&!fs.length?'<button type="button" class="vna" data-na="'+(na?0:1)+'">'+(na?'Undo Not Needed':'Doesn\'t Apply')+'</button>':'')+'</div></div></div>';}).join('')+'</div>').join('')+
     (other.length?'<h3 class="vlab">Other Files</h3><div class="vlist"><div class="vitem open"><div class="vdet" style="padding:14px 16px">'+'<div class="vfiles">'+other.map(vFileRow).join('')+'</div></div></div></div>':'');
-  $('vZip').hidden=!V.files.length;
   $('vCount').textContent=done+' of '+total+' done'; $('vBar').style.width=(total?done/total*100:0)+'%';
 }
 function vTeam(){
