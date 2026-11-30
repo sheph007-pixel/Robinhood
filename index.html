@@ -1719,7 +1719,7 @@ async function pastLoad(){ const yo=(S.rh||{}).yo, so=(S.rh||{}).so||[], cp=S.ca
     const pxb=(ts)=>{let i=b.t.findIndex(x=>x>ts+6*3600e3); i=i<0?b.t.length-1:Math.max(0,i-1); return b.c[i]||0;}, today=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}), pts=[];
     a.t.forEach((ts,i)=>{ const d=new Date(ts).toLocaleDateString('en-CA',{timeZone:'America/New_York'}); if(d<yo[0][0].slice(0,7)+'-01'||d>=today)return; let v=+S.shVTI||0, x=+S.shVXUS||0;
       for(const o of yo) if(o[0]>d){ if(o[1]==='VTI')v-=o[2]*o[3]; else if(o[1]==='VXUS')x-=o[2]*o[3]; }
-      let sv=+cp.savings||0; for(const t of so) if(t[0]>d)sv-=t[1];
+      let sv=+cp.savings||0; for(const t of so) if(t[0]>d&&!t[2])sv-=t[1]; // moves between savings and brokerage aren't counted: that money is already in today's brokerage cash
       pts.push({d, v:Math.max(0,v)*a.c[i]+Math.max(0,x)*pxb(ts)+Math.max(0,sv)+(+cp.brokerage||0)}); });
     PAST=pts.length>1?{pts}:null; drawPast(); }catch(e){ PASTK=''; } }
 // Holdings progress chart, Robinhood style: thin line, dotted line at the range's starting value, ranges underneath, drag to scrub.

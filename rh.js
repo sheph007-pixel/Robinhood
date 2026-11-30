@@ -151,7 +151,8 @@ module.exports = function makeRh(DATA_DIR) {
       cursor = d.next; if (!cursor) break;
     }
     const positions = (((pos && pos.data) || {}).positions || []).map(p => ({ symbol: p.symbol, quantity: p.quantity, average_buy_price: p.average_buy_price }));
-    const cash = +((port && port.data) || {}).cash || 0;
+    // Deposits still in transit count as cash: savings drops the moment you move money, but brokerage cash only shows it once it settles.
+    const pd = (port && port.data) || {}, cash = (+pd.cash || 0) + (+pd.pending_deposits || 0);
     // Individual savings account balance (Robinhood Banking); null if it can't be read, so the last value is kept.
     let savings = null, savTx = null;
     try { const ba = await call('get_bank_accounts', {}, true), l = (((ba && ba.data) || {}).bank_accounts || []).filter(a => a.account_type === 'SAVINGS' && a.ownership === 'INDIVIDUAL' && a.account_status === 'NORMAL');
@@ -160,10 +161,10 @@ module.exports = function makeRh(DATA_DIR) {
       const s365 = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10), from = savCache ? new Date(savCache.at - 2 * 864e5).toISOString().slice(0, 10) : '2015-01-01', got = [];
       for (const acct of l) { let cur; for (let i = 0; i < 40; i++) {
         const r = await call('get_banking_transactions', Object.assign({ account_id: acct.id, start_date: from, limit: 250 }, cur ? { cursor: cur } : {}), true), d = (r && r.data) || {};
-        (d.transactions || []).filter(t => t.status === 'POSTED').forEach(t => got.push({ id: t.id, d: String(t.date).slice(0, 10), a: +t.amount || 0 }));
+        (d.transactions || []).filter(t => t.status === 'POSTED').forEach(t => got.push({ id: t.id, d: String(t.date).slice(0, 10), a: +t.amount || 0, b: /brokerage/i.test(t.description || '') || (t.type === 'ACH' && /^(to|from) robinhood$/i.test(String(t.description || '').trim())) ? 1 : 0 }));
         cur = d.next; if (!cur) break; } }
       const byId = new Map(((savCache && savCache.tx) || []).map(t => [t.id, t])); got.forEach(t => byId.set(t.id, t));
-      savCache = { at: Date.now(), tx: [...byId.values()] }; savTx = savCache.tx.map(t => [t.d, Math.round(t.a * 100) / 100]);
+      savCache = { at: Date.now(), tx: [...byId.values()] }; savTx = savCache.tx.map(t => t.b ? [t.d, Math.round(t.a * 100) / 100, 1] : [t.d, Math.round(t.a * 100) / 100]);
     } catch (e) { /* keep last */ }
     // Buys you place yourself (not the recurring ones), so Buy Alerts can be checked off. Only fetched while an alert is pending.
     const manual = [];
