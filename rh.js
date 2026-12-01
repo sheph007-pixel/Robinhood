@@ -154,7 +154,7 @@ module.exports = function makeRh(DATA_DIR) {
     // Deposits still in transit count as cash: savings drops the moment you move money, but brokerage cash only shows it once it settles.
     const pd = (port && port.data) || {}, cash = (+pd.cash || 0) + (+pd.pending_deposits || 0);
     // Individual savings account balance (Robinhood Banking); null if it can't be read, so the last value is kept.
-    let savings = null, savTx = null;
+    let savings = null, savTx = null, fund = null;
     try { const ba = await call('get_bank_accounts', {}, true), l = (((ba && ba.data) || {}).bank_accounts || []).filter(a => a.account_type === 'SAVINGS' && a.ownership === 'INDIVIDUAL' && a.account_status === 'NORMAL');
       if (l.length) savings = Math.round(l.reduce((t, a) => t + (+a.current_balance || 0), 0) * 100) / 100;
       // Posted savings transactions for the past year (incremental, merged by id), so Holdings can rebuild past cash.
@@ -164,6 +164,12 @@ module.exports = function makeRh(DATA_DIR) {
         (d.transactions || []).filter(t => t.status === 'POSTED').forEach(t => got.push({ id: t.id, d: String(t.date).slice(0, 10), a: +t.amount || 0, b: /brokerage/i.test(t.description || '') || (t.type === 'ACH' && /^(to|from) robinhood$/i.test(String(t.description || '').trim())) ? 1 : 0 }));
         cur = d.next; if (!cur) break; } }
       const byId = new Map(((savCache && savCache.tx) || []).map(t => [t.id, t])); got.forEach(t => byId.set(t.id, t));
+      // Recent ACH transfers from savings to Robinhood (posted or still pending). Recurring buys funded from savings wait
+      // for this money to reach the brokerage, and Robinhood shows them as "Pending" with no order yet.
+      const s10 = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10); fund = [];
+      for (const acct of l) { const r = await call('get_banking_transactions', { account_id: acct.id, start_date: s10, limit: 250 }, true), d = (r && r.data) || {};
+        (d.transactions || []).filter(t => t.type === 'ACH' && +t.amount < 0 && /^to robinhood$/i.test(String(t.description || '').trim()) && !/^(FAILED|CANCELED|CANCELLED|RETURNED)$/i.test(t.status || ''))
+          .forEach(t => fund.push({ id: t.id, d: String(t.date).slice(0, 10), a: Math.round(-t.amount * 100) / 100 })); }
       savCache = { at: Date.now(), tx: [...byId.values()] }; savTx = savCache.tx.map(t => t.b ? [t.d, Math.round(t.a * 100) / 100, 1] : [t.d, Math.round(t.a * 100) / 100]);
     } catch (e) { /* keep last */ }
     // Buys you place yourself (not the recurring ones), so Buy Alerts can be checked off. Only fetched while an alert is pending.
@@ -194,7 +200,7 @@ module.exports = function makeRh(DATA_DIR) {
     }
     const byId = new Map(((yearCache && yearCache.orders) || []).map(o => [o.id, o])); got.forEach(o => byId.set(o.id, o));
     yearCache = { at: Date.now(), since: since365, orders: [...byId.values()] };
-    return { account: CORE_ACCOUNT, positions, cash, savings, savTx, orders, manual, year: yearCache };
+    return { account: CORE_ACCOUNT, positions, cash, pendingDeposits: +pd.pending_deposits || 0, savings, savTx, fund, orders, manual, year: yearCache };
   }
 
   return {

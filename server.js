@@ -441,7 +441,41 @@ function expectedBuyDay(nth = 1) {
   }
   return '0000-00-00';
 }
-function summarizeRecurring(orders) {
+// Market days after `from` up to and including `to` (YYYY-MM-DD), skipping weekends and NYSE holidays.
+function marketDaysBetween(from, to) {
+  const out = []; let d = new Date(from + 'T12:00:00Z');
+  for (let i = 0; i < 30; i++) { d = new Date(d.getTime() + 864e5); const k = d.toISOString().slice(0, 10); if (k > to) break;
+    const wd = d.getUTCDay(); if (wd !== 0 && wd !== 6 && !NYSE_HOLIDAYS.has(k)) out.push(k); }
+  return out;
+}
+// Recurring buys funded from savings: Robinhood moves the money by ACH first and only places the stock order once it
+// reaches the brokerage, listing the buy as "Pending" until then (the orders API has nothing for that day yet). Each one
+// shows up as a "To Robinhood" ACH out of savings; a transfer with no matching order (same total, same day or later) and
+// still covered by the brokerage's pending deposits is a pending buy. Large one-off transfers are ignored.
+function pendingRecurring(filled, fund, pendDep) {
+  if (!Array.isArray(fund) || !(pendDep > 0) || !filled.length) return [];
+  const dayTot = {}; filled.forEach(o => { dayTot[o.date] = (dayTot[o.date] || 0) + o.amount; });
+  const days = Object.keys(dayTot).sort(), recent = days.filter(d => Date.now() - Date.parse(d) <= 30 * 864e5);
+  const typical = Math.max(0, ...recent.map(d => dayTot[d])); if (!(typical > 0)) return [];
+  const used = new Set(), seen = new Set(), pend = [];
+  for (const f of fund.filter(f => f && f.d && +f.a > 0 && +f.a <= typical * 3).sort((a, b) => a.d.localeCompare(b.d))) {
+    if (seen.has(f.id)) continue; seen.add(f.id);
+    const m = days.find(d => d >= f.d && !used.has(d) && Math.abs(dayTot[d] - f.a) < 1);
+    if (m) used.add(m); else pend.push({ d: f.d, a: +f.a });
+  }
+  // Deposits land oldest first: keep only the newest ones the brokerage still shows as pending.
+  const big = fund.filter(f => f && +f.a > typical * 3).reduce((t, f) => t + (+f.a || 0), 0);
+  let room = pendDep - (big <= pendDep ? big : 0) + 1; const keep = [];
+  for (const p of pend.slice().reverse()) { if (p.a > room) break; room -= p.a; keep.unshift(p); }
+  // The bank side can lag a day: pending deposits left over in exact multiples of the same amount are today's (or the
+  // last few market days') buys whose transfer hasn't been listed yet.
+  if (keep.length) { const a = keep[keep.length - 1].a, k = Math.round((room - 1) / a);
+    if (k >= 1 && Math.abs(room - 1 - k * a) < 1) {
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      marketDaysBetween(keep[keep.length - 1].d, today).slice(-k).forEach(d => keep.push({ d, a })); } }
+  return keep;
+}
+function summarizeRecurring(orders, fund, pendDep) {
   // Placed-but-not-yet-filled orders (Robinhood places them around 11 AM ET, fills come later) still count toward the
   // schedule, so a midday sync never mistakes a pending buy for a stopped one.
   const LIVE = new Set(['filled', 'partially_filled', 'queued', 'confirmed', 'unconfirmed', 'new']);
@@ -462,7 +496,8 @@ function summarizeRecurring(orders) {
   const days30 = new Set(filled.filter(o => (Date.now() - Date.parse(o.date)) <= 30 * 864e5).map(o => o.date)).size;
   const invested30 = Math.round(filled.filter(o => (Date.now() - Date.parse(o.date)) <= 30 * 864e5).reduce((s, o) => s + o.amount, 0));
   // Streak: consecutive buy days back from the latest one; gaps of up to 4 calendar days (weekends, holidays) don't break it.
-  const dates = [...new Set(filled.map(o => o.date))].sort().reverse(); let streak = 0;
+  const pending = pendingRecurring(filled, fund, pendDep);
+  const dates = [...new Set(filled.map(o => o.date).concat(pending.map(p => p.d)))].sort().reverse(); let streak = 0;
   if (dates.length && (Date.now() - Date.parse(dates[0])) <= 5 * 864e5) { streak = 1; for (let i = 1; i < dates.length && (Date.parse(dates[i - 1]) - Date.parse(dates[i])) <= 4 * 864e5; i++) streak++; }
   const streakAll = streak > 0 && streak === dates.length; // reaches the start of the synced history
   // A schedule changed or paused in Robinhood can't be read directly, only the orders it creates. If the most
@@ -470,11 +505,13 @@ function summarizeRecurring(orders) {
   // plan stays in projections); only a full week (5 missed market days) treats it as stopped. A half-day session, a
   // holiday stretch or a Robinhood delay can no longer zero your daily buys.
   const late = expectedBuyDay(2), stop = expectedBuyDay(5);
-  for (const r of recurring) { if (r.freq !== 'daily' && r.freq !== 'stopped') continue;
-    if (r.lastDate < stop) { r.stopped = true; r.freq = 'stopped'; r.perMonth = 0; } else if (r.lastDate < late) r.late = true; }
+  // A pending buy (waiting on the transfer from savings) counts as a buy day: the schedule is still running.
+  const lastPend = pending.length ? pending[pending.length - 1].d : '';
+  for (const r of recurring) { if (r.freq !== 'daily' && r.freq !== 'stopped') continue; const ld = lastPend > r.lastDate ? lastPend : r.lastDate;
+    if (ld < stop) { r.stopped = true; r.freq = 'stopped'; r.perMonth = 0; } else if (ld < late) r.late = true; }
   const yr = String(new Date().getUTCFullYear());
   const buys = filled.filter(o => o.date.startsWith(yr)).map(o => ({ d: o.date, s: o.symbol, a: Math.round(o.amount * 100) / 100, p: o.price ? Math.round(o.price * 100) / 100 : null }));
-  return { recurring, recent: filled.slice(0, 20), days30, invested30, streak, streakAll, buys };
+  return { recurring, recent: filled.slice(0, 20), days30, invested30, streak, streakAll, buys, pending };
 }
 function applySync(b) {
   const st = readState(), pos = Array.isArray(b.positions) ? b.positions : [];
@@ -487,7 +524,7 @@ function applySync(b) {
     const sv = b.savings != null && isFinite(+b.savings) ? Math.max(0, +b.savings) : ((st.cashParts || {}).savings || 0);
     st.cashParts = { brokerage: Math.max(0, Math.round(+b.cash * 100) / 100), savings: Math.round(sv * 100) / 100 };
     st.cash = Math.round((st.cashParts.brokerage + st.cashParts.savings) * 100) / 100; }
-  const r = summarizeRecurring(Array.isArray(b.orders) ? b.orders : []);
+  const r = summarizeRecurring(Array.isArray(b.orders) ? b.orders : [], b.fund, +b.pendingDeposits || 0);
   // Past 12 months: shares and dollars bought and sold per fund, so the app can rebuild what you held a year ago.
   let y1 = (st.rh && st.rh.y1) || null;
   if (b.year && Array.isArray(b.year.orders)) { y1 = { since: String(b.year.since || '').slice(0, 10) };
@@ -496,7 +533,7 @@ function applySync(b) {
   // Compact past-year VTI/VXUS orders [date, symbol, +1 buy / -1 sell, shares] so Home can draw your real value since you started.
   const yo = b.year && Array.isArray(b.year.orders) ? b.year.orders.filter(o => +o.shares > 0).map(o => [o.date, o.symbol, o.side === 'sell' ? -1 : 1, +o.shares]).sort((p, q) => p[0].localeCompare(q[0]))
     : ((st.rh && st.rh.yo) || []);
-  st.rh = { account: String(b.account || '').slice(-4), syncedAt: new Date().toISOString(), recurring: r.recurring, recent: r.recent, days30: r.days30, invested30: r.invested30, streak: r.streak, streakAll: r.streakAll, buys: r.buys, y1, yo, so: Array.isArray(b.savTx) ? b.savTx : ((st.rh && st.rh.so) || []) };
+  st.rh = { account: String(b.account || '').slice(-4), syncedAt: new Date().toISOString(), recurring: r.recurring, recent: r.recent, days30: r.days30, invested30: r.invested30, streak: r.streak, streakAll: r.streakAll, buys: r.buys, pend: r.pending, y1, yo, so: Array.isArray(b.savTx) ? b.savTx : ((st.rh && st.rh.so) || []) };
   st.rhSync = st.rh.syncedAt;
   writeState(st);
   return { ok: true, shVTI: st.shVTI, shVXUS: st.shVXUS, cash: st.cash, recurring: r.recurring };
