@@ -898,7 +898,7 @@ const VERSION = (() => {
 const RH_LOCAL_REDIRECT = 'http://localhost:8765/callback';
 const baseUrl = req => (req.headers['x-forwarded-proto'] || 'https') + '://' + req.headers.host;
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/version') return json(res, 200, VERSION);
   if (url.pathname === '/api/login' && req.method === 'POST') return handleLogin(req, res);
@@ -1025,4 +1025,17 @@ http.createServer(async (req, res) => {
   }
   if (url.pathname === '/health') { res.writeHead(200); res.end('ok'); return; }
   res.writeHead(404); res.end('Not found');
-}).listen(PORT, () => console.log(`Listening on ${PORT}`));
+});
+server.listen(PORT, () => console.log(`Listening on ${PORT}`));
+
+// Railway stops the old container with SIGTERM on every redeploy. Exit cleanly
+// (code 0) so a normal redeploy isn't reported as a crash. Real crashes still
+// exit non-zero and still alert.
+function shutdown(sig) {
+  console.log(`${sig} received, shutting down`);
+  server.close(() => process.exit(0));
+  if (server.closeAllConnections) server.closeAllConnections();
+  setTimeout(() => process.exit(0), 5000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
