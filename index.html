@@ -979,6 +979,7 @@ body.vm-on .tabs{visibility:hidden}
 .dcafund .dnote{grid-column:1/-1;margin:0;font-size:12px;color:var(--ink2)}
 .dsched{background:var(--soft);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
 .dsched .dsh2{font-size:13px;font-weight:700;color:var(--ink2)} .dsched .dsr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font-size:16px}
+.dpend{font-size:13px;color:var(--ink2);border-top:1px solid var(--line);padding-top:8px;margin-top:2px} .dpend b{display:block;color:var(--ink);font-size:14px} .dpend span{display:block}
 .dsched .dsr b{margin-right:4px} .dsched .dsr.sub{font-size:13px;color:var(--ink2)} .dsched .ok{color:var(--gt);font-weight:700}
 .dcafund .d3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px} .dcafund .d3>div{display:flex;flex-direction:column;gap:1px;background:var(--surface);border-radius:8px;padding:6px 8px}
 .dcafund .d3 span{font-size:11px;color:var(--ink2)} .dcafund .d3 b{font-size:14px}
@@ -2233,6 +2234,7 @@ function aiContext(){
   lines.push('Target split: US/Intl '+S.us+'/'+(100-S.us)+'; Stocks/Cash '+S.eq+'/'+(100-S.eq));
   lines.push('Account: Robinhood Core ••8555 only (equities and cash; margin ignored).'+(S.rh?' Last synced '+S.rh.syncedAt+'.':''));
   { const R=REC(); if(R.list.length)lines.push('Recurring investments (from Robinhood, included in projections): '+R.list.map(x=>x.symbol+' $'+x.amount+' '+x.freq+' (~$'+x.perMonth+'/mo, last '+x.lastDate+')').join('; '));
+    if(S.rh&&S.rh.pend&&S.rh.pend.length)lines.push('Pending recurring buys (Robinhood shows them as Pending: funded from savings by ACH, the order is placed once the money reaches the brokerage): '+S.rh.pend.map(p=>p.d+' $'+p.a).join('; '));
     if(S.rh&&S.rh.recent)lines.push('Recent recurring buys: '+S.rh.recent.slice(0,10).map(o=>o.date+' '+o.symbol+' $'+o.amount+(o.price?' @ $'+o.price:'')).join('; ')); }
   if(false)lines.push('Other accounts the user added by hand (outside Robinhood, treated as cash): '+S.accts.map(a=>a.name+' $'+f(+a.amt||0)).join('; ')+'. Total net worth: $'+f(nwTotal())+'. The goal counts these too.');
   lines.push('Projections include the current recurring buys (about $'+Math.round(REC().a1+REC().a2)+'/mo) on top of what is in the account today.'+(SC?' User is modeling a what-if: daily buys $'+SC.d1+' VTI and $'+SC.d2+' VXUS every market day (~$'+(SC.a1+SC.a2)+'/mo), plus $'+SC.L+' one-time.':''));
@@ -2597,10 +2599,14 @@ function dcaGoal(){
     // On track: one tile each for daily, monthly and yearly, the total big and the VTI / VXUS split small under it.
     :'<div class="dtiles">'+[['Daily',1],['Monthly',MD],['Yearly',YD]].map(([k,m])=>'<div><span class="k">'+k+'</span><b>'+usd(nT*m)+'</b>'+
       F2.map(f=>'<span class="s">'+f+' '+usd(now[f]*m)+'</span>').join('')+'</div>').join('')+'</div>';
+  // Buys Robinhood lists as "Pending": funded from savings, they wait for the transfer to reach the brokerage before the order is placed.
+  const pd=((S.rh||{}).pend||[]), sameA=pd.length&&pd.every(p=>Math.abs(p.a-pd[0].a)<1), md=k=>new Date(k+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'});
+  const pendH=pd.length?'<div class="dpend"><b>'+pd.length+(pd.length>1?' buys':' buy')+' pending in Robinhood</b><span class="num">'+pd.map(p=>md(p.d)+(sameA?'':' '+usd(p.a))).join(', ')+(sameA?' · '+usd(pd[0].a)+(pd.length>1?' each':''):'')+'</span>'+
+    '<span>Waiting for the transfer from savings to reach Robinhood. '+(pd.length>1?'They buy':'It buys')+' once it arrives.</span></div>':'';
   const title=reached?'✓ Goal Reached':mode==='chg'?'Change Daily Buys':mode==='wait'?'⏳ Updating':mode==='chk'?'Check Robinhood':'✓ On Track';
   el.parentNode.className='dplan '+(mode==='chg'||mode==='chk'?'low':mode==='wait'?'wait':'ok');
   el.innerHTML='<div class="dgtop"><div class="dgbig">'+title+'</div></div>'+tbl+
-    (why?'<div class="dgsp">'+why+'</div>':'')+btns+'<div class="dgsub dgrow"><span>Goal: '+goalBtn+'</span>'+(mode==='wait'?'':'<span class="nb">Next buy '+nbS+'</span>')+'</div>'+
+    (why?'<div class="dgsp">'+why+'</div>':'')+pendH+btns+'<div class="dgsub dgrow"><span>Goal: '+goalBtn+'</span>'+(mode==='wait'?'':'<span class="nb">Next buy '+nbS+'</span>')+'</div>'+
     '<div class="dgf" id="dgForm" hidden><label><span>Goal</span><input type="text" inputmode="decimal" id="dgAmt" value="'+usd(S.goal)+'"></label><label><span>By age</span><input type="text" inputmode="numeric" id="dgAge" value="'+S.goalAge+'"></label><button type="button" class="btn" id="dgSave">Save</button></div>';
   el.querySelectorAll('[data-al]').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{await fetch('/api/alerts/'+b.dataset.al+'/'+b.dataset.act,{method:'POST'});}catch(e){} await loadAlerts(true); dcaGoal(); dipAlert(); });
   $('dgEdit').onclick=()=>{const f=$('dgForm'); f.hidden=!f.hidden; if(!f.hidden)$('dgAmt').focus();};
