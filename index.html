@@ -2115,25 +2115,10 @@ async function dipAlert(){
 }
 // Phone notifications (Web Push). iPhone needs the app added to the Home Screen first (iOS 16.4+).
 const b64u=k=>{const p='='.repeat((4-k.length%4)%4), r=atob((k+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0)));};
+// Phone alerts are off: a device that subscribed earlier is unsubscribed, and the Alerts row in settings stays hidden.
 async function pushUI(){
-  const el=$('pushBox'), ios=/iPhone|iPad|iPod/.test(navigator.userAgent), standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
-    el.innerHTML=ios&&!standalone?'<span>Add to Home Screen to get them</span>':''; $('pushRow').hidden=!el.innerHTML; return; }
-  let reg; try{ reg=await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready; }catch(e){ el.innerHTML=''; $('pushRow').hidden=true; return; }
-  $('pushRow').hidden=false;
-  const sub=await reg.pushManager.getSubscription(), perm=Notification.permission;
-  if(perm==='denied'){ el.innerHTML='<span>Blocked in phone settings</span>'; return; }
-  if(sub&&perm==='granted'){
-    el.innerHTML='<span>On</span><button type="button" class="ftbtn" id="pTest">Test</button><button type="button" class="ftbtn mut" id="pOff">Turn Off</button>';
-    $('pTest').onclick=async function(){this.textContent='Sent';try{await fetch('/api/push/test',{method:'POST'});}catch(e){}};
-    $('pOff').onclick=async()=>{ try{await fetch('/api/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}); await sub.unsubscribe();}catch(e){} pushUI(); };
-    return; }
-  el.innerHTML='<span>Off</span><button type="button" class="ftbtn" id="pOn">Turn On</button>';
-  $('pOn').onclick=async function(){ this.disabled=true;
-    try{ if(await Notification.requestPermission()!=='granted'){pushUI();return;}
-      const k=await (await fetch('/api/push/key')).json(), s2=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k.key)});
-      await fetch('/api/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(s2)}); await fetch('/api/push/test',{method:'POST'});
-    }catch(e){} pushUI(); };
+  try{ if(!('serviceWorker' in navigator)||!('PushManager' in window))return; const reg=await navigator.serviceWorker.getRegistration(); if(!reg)return; const sub=await reg.pushManager.getSubscription(); if(!sub)return;
+    await fetch('/api/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:sub.endpoint})}); await sub.unsubscribe(); }catch(e){}
 }
 setTimeout(pushUI,1500);
 // Range switches keep the current charts on screen until the new data is in, then redraw in place (no layout jump).

@@ -920,7 +920,7 @@ async function checkAlerts() {
   }
   writeFlex(flex); flexCache = { drops: null, flex, target, now, vix: null };
   if (changed) writeAlerts(alerts);
-  for (const [t, b, tag] of notes) notify(t, b, '/?tab=alerts', tag).catch(() => {});
+  // No phone notifications for plan changes (owner's choice): the DCA tab shows any change when the app is opened.
 }
 setTimeout(() => checkAlerts().catch(() => {}), 30e3); setInterval(() => checkAlerts().catch(() => {}), 30 * 60e3);
 // Automatic sync every hour (a few small Robinhood data requests; no AI involved). Page loads and Refresh sync too.
