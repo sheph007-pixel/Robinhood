@@ -146,7 +146,7 @@ module.exports = function makeRh(DATA_DIR) {
     for (let i = 0; i < 60; i++) {
       const r = await call('get_equity_orders', Object.assign({ placed_agent: 'recurring', created_at_gte: since }, cursor ? { cursor } : {}));
       const d = (r && r.data) || {};
-      (d.orders || []).forEach(o => orders.push({ date: String(o.created_at).slice(0, 10), symbol: o.symbol, side: o.side, state: o.state,
+      (d.orders || []).forEach(o => orders.push({ date: String(o.created_at).slice(0, 10), at: o.created_at, symbol: o.symbol, side: o.side, state: o.state,
         amount: +(o.dollar_based_amount && o.dollar_based_amount.amount) || 0, price: +o.average_price || null, shares: +o.cumulative_quantity || null }));
       cursor = d.next; if (!cursor) break;
     }

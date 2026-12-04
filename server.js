@@ -480,13 +480,17 @@ function summarizeRecurring(orders, fund, pendDep) {
   // schedule, so a midday sync never mistakes a pending buy for a stopped one.
   const LIVE = new Set(['filled', 'partially_filled', 'queued', 'confirmed', 'unconfirmed', 'new']);
   const filled = orders.filter(o => o && o.side === 'buy' && (!o.state || LIVE.has(o.state)) && +o.amount > 0 && o.date)
-    .map(o => ({ symbol: String(o.symbol).toUpperCase(), amount: +o.amount, date: String(o.date).slice(0, 10), price: o.state && o.state !== 'filled' ? null : (+o.price || null), shares: +o.shares || null }))
+    .map(o => ({ symbol: String(o.symbol).toUpperCase(), amount: +o.amount, date: String(o.date).slice(0, 10), at: Date.parse(o.at) || 0, price: o.state && o.state !== 'filled' ? null : (+o.price || null), shares: +o.shares || null }))
     .sort((a, b) => b.date.localeCompare(a.date));
   const recurring = [];
   for (const sym of [...new Set(filled.map(o => o.symbol))]) {
     const mine = filled.filter(o => o.symbol === sym), last = mine[0].date;
     // Current schedule = what all recurring orders bought on the latest day (picks up increases right away).
-    const amount = mine.filter(o => o.date === last).reduce((s, o) => s + o.amount, 0);
+    // A buy that was waiting on its transfer from savings can be placed late, on the same day as the next regular buy.
+    // Only the orders placed together with the day's latest one (within 30 minutes) are the schedule; an earlier
+    // catch-up order that day is a past day's buy and must not double the daily amount.
+    const onLast = mine.filter(o => o.date === last), newest = Math.max(...onLast.map(o => o.at || 0));
+    const amount = onLast.filter(o => !o.at || newest - o.at <= 30 * 6e4).reduce((s, o) => s + o.amount, 0);
     const days = new Set(mine.filter(o => (Date.parse(last) - Date.parse(o.date)) <= 14 * 864e5).map(o => o.date)).size;
     const freq = days >= 6 ? 'daily' : days >= 2 ? 'weekly' : 'monthly';
     const perMonth = amount * (freq === 'daily' ? 21 : freq === 'weekly' ? 4.33 : 1);
@@ -511,6 +515,7 @@ function summarizeRecurring(orders, fund, pendDep) {
     if (ld < stop) { r.stopped = true; r.freq = 'stopped'; r.perMonth = 0; } else if (ld < late) r.late = true; }
   const yr = String(new Date().getUTCFullYear());
   const buys = filled.filter(o => o.date.startsWith(yr)).map(o => ({ d: o.date, s: o.symbol, a: Math.round(o.amount * 100) / 100, p: o.price ? Math.round(o.price * 100) / 100 : null }));
+  filled.forEach(o => { delete o.at; });
   return { recurring, recent: filled.slice(0, 20), days30, invested30, streak, streakAll, buys, pending };
 }
 function applySync(b) {
